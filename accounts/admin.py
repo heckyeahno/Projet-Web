@@ -5,8 +5,8 @@ from .models import User
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
-    list_display = ('email',"username")
-    search_fields = ('email',"username")
+    list_display = ("email", "first_name", "last_name", "is_staff", "last_login")
+    search_fields = ("email", "first_name", "last_name")
     ordering = ('email',)
 
     fieldsets = (
