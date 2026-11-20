@@ -51,8 +51,7 @@ def _parse_seq_bytes(fname: str, raw: bytes) -> tuple[str, str, str, str]:
     stem = Path(fname).stem
     suf = Path(fname).suffix.lower()
     if suf in {".gb", ".gbk", ".genbank"}:
-        m_loc = re.search(r"^LOCUS\s+(\S+)", txt, re.M)
-        pid = (m_loc.group(1) if m_loc else stem)[:50]
+        pid = stem[:50]
         m_org = re.search(r"ORIGIN\s*(.*?)//", txt, re.S)
         seq = re.sub(r"[^A-Za-z]", "", m_org.group(1)).upper() if m_org else ""
         return pid, stem[:100], seq, txt
@@ -187,15 +186,15 @@ def _export_maps(maps: list[MappingTable], dst: Path) -> list[Path]:
         fp = dst / f"map_{i}_{mt.pk}.csv"
         has_type = any(e.type for e in entries)
         with open(fp, "w", encoding="utf-8", newline="") as fh:
-            w = csv.writer(fh)
+            w = csv.writer(fh, delimiter=";")
             if has_type:
-                w.writerow(["Name", "Type", "ID"])
+                w.writerow(["pID", "Name", "Type"])
                 for e in entries:
-                    w.writerow([e.name, e.type, e.pid])
+                    w.writerow([e.pid, e.name, e.type])
             else:
-                w.writerow(["Name", "ID"])
+                w.writerow(["pID", "Name"])
                 for e in entries:
-                    w.writerow([e.name, e.pid])
+                    w.writerow([e.pid, e.name])
         out.append(fp)
     return out
 
@@ -337,44 +336,42 @@ def _try_py_api(
     dil: dict[str, float],
 ) -> bool:
     try:
-        from insillyclo import simulator as isc_sim
+        import insillyclo.data_source
+        import insillyclo.observer
+        import insillyclo.simulator
     except ImportError:
         return False
 
-    fn = getattr(isc_sim, "compute_all", None)
-    if fn is None or not callable(fn):
-        return False
-
-    params = inspect.signature(fn).parameters
-    if "input_template_filled" not in params:
-        return False
-    has_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
-
-    cands: dict[str, object] = {
+    kwargs = {
+        "observer": insillyclo.observer.InSillyCloCliObserver(
+            debug=True, fail_on_error=True
+        ),
+        "settings": None,
+        "data_source": insillyclo.data_source.DataSourceHardCodedImplementation(),
         "input_template_filled": tpl_p,
         "input_parts_files": map_fs,
-        "gb_plasmids": p_dir,
-        "plasmid_repository": p_dir,
+        "gb_plasmids": sorted(p_dir.glob("*.gb")),
         "output_dir": out_dir,
-        "enzyme_names": enzs or None,
-        "restriction_enzyme_gel": enzs or None,
-        "primer_pairs": pairs or None,
-        "primers_file": prim_f,
-        "concentration_file": conc_p,
-        **dil,
+        "enzyme_names": enzs or [],
+        "sbol_export": False,
     }
-
-    kw = {}
-    for k, v in cands.items():
-        if v is None:
-            continue
-        if k in params or (has_kw and k in dil):
-            kw[k] = v
+    if prim_f is not None:
+        kwargs["primers_file"] = prim_f
+        kwargs["primer_id_pairs"] = pairs
+    if conc_p is not None:
+        kwargs["concentration_file"] = conc_p
+    if dil.get("default_mass_concentration"):
+        kwargs["default_mass_concentration"] = dil["default_mass_concentration"]
 
     try:
-        fn(**kw)
+        insillyclo.simulator.compute_all(**kwargs)
+    except TypeError:
+        return False
     except Exception as exc:
-        raise SimulationError(f"Erreur InSillyClo (API Python) : {exc}") from exc
+        log.exception("Échec de compute_all")
+        raise SimulationError(
+            f"Erreur InSillyClo (API Python) : {type(exc).__name__}: {exc}"
+        ) from exc
 
     return True
 
