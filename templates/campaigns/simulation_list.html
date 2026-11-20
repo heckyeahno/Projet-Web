@@ -1,0 +1,45 @@
+{% extends "campaigns/base_campaigns.html" %}
+
+{% block title %}Mes simulations{% endblock %}
+
+{% block content %}
+<h1>Mes simulations de campagnes</h1>
+
+<p>
+    <a href="{% url 'campaigns:simulation_create' %}" class="btn">Nouvelle simulation</a>
+</p>
+
+{% if sims %}
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Statut</th>
+                <th>Collections</th>
+                <th>Correspondances</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in sims %}
+                <tr>
+                    <td>{{ s.pk }}</td>
+                    <td>{{ s.created_at|date:"d/m/Y H:i" }}</td>
+                    <td><span class="badge badge-{{ s.status }}">{{ s.get_status_display }}</span></td>
+                    <td>{{ s.collections.count }}</td>
+                    <td>{{ s.mapping_tables.count }}</td>
+                    <td>
+                        <a href="{% url 'campaigns:simulation_detail' s.pk %}">Détails</a>
+                        {% if s.result %}
+                            | <a href="{% url 'campaigns:simulation_download_result' s.pk %}">Télécharger (.zip)</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>Vous n'avez pas encore lancé de simulation.</p>
+{% endif %}
+{% endblock %}

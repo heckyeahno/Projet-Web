@@ -21,6 +21,7 @@ from django.contrib.auth.decorators import login_required
 
 urlpatterns = [
     path("", include("accounts.urls")),
+    path("campaigns/", include("campaigns.urls")),
     path('admin/', admin.site.urls),
     path('accueil/', login_required(TemplateView.as_view(template_name='accueil.html')), name = 'accueil'),
 ]

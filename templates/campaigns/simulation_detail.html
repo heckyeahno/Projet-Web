@@ -1,0 +1,69 @@
+{% extends "campaigns/base_campaigns.html" %}
+
+{% block title %}Simulation #{{ sim.pk }}{% endblock %}
+
+{% block content %}
+<h1>Simulation #{{ sim.pk }}</h1>
+
+<p>
+    <strong>Statut :</strong>
+    <span class="badge badge-{{ sim.status }}">{{ sim.get_status_display }}</span>
+    — <em>Créée le {{ sim.created_at|date:"d/m/Y à H:i" }}</em>
+</p>
+
+{% if sim.err_msg %}
+    <fieldset style="border-color: #ef4444; background: #fef2f2;">
+        <legend style="color: #991b1b;">Erreur de simulation</legend>
+        <pre style="white-space: pre-wrap; margin: 0;">{{ sim.err_msg }}</pre>
+    </fieldset>
+{% endif %}
+
+<fieldset>
+    <legend>Entrées obligatoires</legend>
+    <ul>
+        <li><strong>Template rempli :</strong> {{ sim.filled_template.name }}</li>
+        <li>
+            <strong>Collections de plasmides :</strong>
+            <ul>
+                {% for c in sim.collections.all %}
+                    <li>{{ c.name }}</li>
+                {% endfor %}
+            </ul>
+        </li>
+        <li>
+            <strong>Tables de correspondance :</strong>
+            <ul>
+                {% for m in sim.mapping_tables.all %}
+                    <li>{{ m.name }}</li>
+                {% endfor %}
+            </ul>
+        </li>
+    </ul>
+</fieldset>
+
+<fieldset>
+    <legend>Résultats</legend>
+    {% if sim.result %}
+        <p>
+            <a href="{% url 'campaigns:simulation_download_result' sim.pk %}" class="btn">
+                Télécharger les résultats (.zip)
+            </a>
+        </p>
+        {% if res_files %}
+            <p><strong>Fichiers générés :</strong></p>
+            <ul>
+                {% for fn in res_files %}
+                    <li><code>{{ fn }}</code></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% else %}
+        <p>Aucun fichier de résultat généré pour le moment.</p>
+    {% endif %}
+
+    <form method="post" action="{% url 'campaigns:simulation_rerun' sim.pk %}" style="margin-top: 1rem;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary">Relancer la simulation</button>
+    </form>
+</fieldset>
+{% endblock %}

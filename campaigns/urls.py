@@ -1,1 +1,13 @@
 from django.urls import path
+
+from . import views
+
+app_name = "campaigns"
+
+urlpatterns = [
+    path("", views.sim_list, name="simulation_list"),
+    path("simulate/", views.sim_create, name="simulation_create"),
+    path("simulations/<int:pk>/", views.sim_detail, name="simulation_detail"),
+    path("simulations/<int:pk>/download/", views.sim_dl, name="simulation_download_result"),
+    path("simulations/<int:pk>/rerun/", views.sim_rerun, name="simulation_rerun"),
+]

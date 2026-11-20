@@ -1,14 +1,20 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Accueil</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
 </head>
 <body>
     <h1>Bienvenue sur la page d'accueil</h1>
     {% if user.is_authenticated %}
         <p>Connecté en tant que {{ user.email }}</p>
+        <nav>
+            <a href="{% url 'campaigns:simulation_list' %}">Mes simulations</a> |
+            <a href="{% url 'campaigns:simulation_create' %}">Simuler une campagne</a>
+        </nav>
         <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button type="submit">Se déconnecter</button>

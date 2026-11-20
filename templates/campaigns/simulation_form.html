@@ -1,0 +1,64 @@
+{% extends "campaigns/base_campaigns.html" %}
+
+{% block title %}Simuler une campagne{% endblock %}
+
+{% block content %}
+<h1>Simuler une campagne</h1>
+
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="errorlist">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <fieldset>
+        <legend>Template de campagne (obligatoire)</legend>
+        <div class="field">
+            {{ form.filled_template.label_tag }}
+            {{ form.filled_template }}
+            {{ form.filled_template.errors }}
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>Collection de plasmides (sélection et/ou archive)</legend>
+        <div class="field">
+            {{ form.collections.label_tag }}
+            {{ form.collections }}
+            {{ form.collections.errors }}
+        </div>
+        <div class="field">
+            {{ form.new_col_f.label_tag }}
+            {{ form.new_col_f }}
+            {{ form.new_col_f.errors }}
+        </div>
+        <div class="field">
+            {{ form.new_col_name.label_tag }}
+            {{ form.new_col_name }}
+            {{ form.new_col_name.errors }}
+        </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Correspondances nom / identifiant (sélection et/ou fichiers)</legend>
+        <div class="field">
+            {{ form.mapping_tables.label_tag }}
+            {{ form.mapping_tables }}
+            {{ form.mapping_tables.errors }}
+        </div>
+        <div class="field">
+            {{ form.new_map_fs.label_tag }}
+            {{ form.new_map_fs }}
+            {{ form.new_map_fs.errors }}
+        </div>
+        <div class="field">
+            {{ form.new_map_name.label_tag }}
+            {{ form.new_map_name }}
+            {{ form.new_map_name.errors }}
+        </div>
+    </fieldset>
+
+      <button type="submit" class="btn">Lancer la simulation</button>
+</form>
+{% endblock %}
