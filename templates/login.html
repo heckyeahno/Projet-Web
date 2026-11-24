@@ -1,36 +1,25 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Connexion</title>
-    <link rel="stylesheet" href="{% static 'style.css' %}">
-</head>
-<body>
-    <h1>Connexion</h1>
+{% extends "base.html" %}
 
-    <form method="post">
-        {% csrf_token %}
+{% block title %}Connexion{% endblock %}
 
-        {% if messages %}
-            {% for message in messages %}
-                <p style="color: red;">{{ message }}</p>
-            {% endfor %}
-        {% endif %}
+{% block content %}
+<h1>Connexion</h1>
 
-        <div>
-            <label for="email">Adresse email</label>
-            <input type="email" name="email" id="email" required autofocus>
-        </div>
+<form method="post">
+    {% csrf_token %}
 
-        <div>
-            <label for="password">Mot de passe</label>
-            <input type="password" name="password" id="password" required>
-        </div>
+    <div>
+        <label for="email">Adresse email</label>
+        <input type="email" name="email" id="email" required autofocus>
+    </div>
 
-        <button type="submit">Se connecter</button>
-    </form>
-    <a href="{% url 'Inscription' %}">Pas encore de compte ? S'inscrire</a>
-</body>
-</html>
+    <div>
+        <label for="password">Mot de passe</label>
+        <input type="password" name="password" id="password" required>
+    </div>
+
+    <button type="submit">Se connecter</button>
+</form>
+
+<p><a href="{% url 'Inscription' %}">Pas encore de compte ? S'inscrire</a></p>
+{% endblock %}

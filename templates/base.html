@@ -1,0 +1,46 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Accueil{% endblock %} — PlasmidForge</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+    <header>
+        <a class="brand" href="{% url 'accueil' %}">PlasmidForge</a>
+        <nav>
+            {% if user.is_authenticated %}
+                <a href="{% url 'campaigns:simulation_list' %}">Mes simulations</a>
+                <a href="{% url 'campaigns:simulation_create' %}">Nouvelle simulation</a>
+                {% if user.is_staff %}
+                    <a href="/admin/">Administration</a>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-secondary">Se déconnecter</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login_user' %}">Se connecter</a>
+                <a href="{% url 'Inscription' %}">S'inscrire</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    {% if messages %}
+        <ul class="messages">
+            {% for msg in messages %}
+                <li class="{{ msg.tags }}">{{ msg }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <p>PlasmidForge — M2 BIBS-IA, Université Paris-Saclay</p>
+    </footer>
+</body>
+</html>

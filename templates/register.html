@@ -1,23 +1,15 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inscription</title>
-    <link rel="stylesheet" href="{% static 'style.css' %}">
-</head>
+{% extends "base.html" %}
 
-<body>
-    <h1>Inscription</h1>
+{% block title %}Inscription{% endblock %}
 
-    <form method="post">
-        <form method="post">
+{% block content %}
+<h1>Inscription</h1>
+
+<form method="post">
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit">Créer mon compte</button>
 </form>
-<a href="{% url 'login_user' %}">Déjà un compte ? Se connecter</a>
-</body>
 
-</html>
+<p><a href="{% url 'login_user' %}">Déjà un compte ? Se connecter</a></p>
+{% endblock %}
