@@ -1,14 +1,14 @@
-import re
 from pathlib import Path
 
+from Bio import SeqIO
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
-from plasmids.models import Collection, Plasmid
+from plasmids.models import Annotation, Collection, Plasmid
 
 
 class Command(BaseCommand):
-    help = "Importe les collections publiques pYTK et pYS."
+    help = "Importe les collections publiques pYTK et pYS avec leurs annotations."
 
     def handle(self, *args, **options):
         data = Path(settings.BASE_DIR) / "data"
@@ -17,12 +17,27 @@ class Command(BaseCommand):
                 name=folder, owner=None, is_public=True
             )
             for gb in sorted((data / folder).glob("*.gb")):
-                raw = gb.read_text(encoding="utf-8", errors="ignore")
-                m = re.search(r"ORIGIN\s*(.*?)//", raw, re.S)
-                seq = re.sub(r"[^A-Za-z]", "", m.group(1)).upper() if m else ""
-                p, _ = Plasmid.objects.get_or_create(
-                    pid=gb.stem,
-                    defaults={"sequence": seq, "length": len(seq), "genbank": raw},
-                )
-                col.plasmids.add(p)
+                plasmid = Plasmid.objects.filter(pid=gb.stem).first()
+                if plasmid is None:
+                    record = SeqIO.read(str(gb), "genbank")
+                    seq = str(record.seq).upper()
+                    plasmid = Plasmid.objects.create(
+                        pid=gb.stem,
+                        sequence=seq,
+                        length=len(seq),
+                        genbank=gb.read_text(encoding="utf-8", errors="ignore"),
+                    )
+                    Annotation.objects.bulk_create([
+                        Annotation(
+                            plasmid=plasmid,
+                            feature_type=f.type[:50],
+                            label=f.qualifiers.get("label", [""])[0][:200],
+                            start=int(f.location.start),
+                            end=int(f.location.end),
+                            strand=f.location.strand or 1,
+                        )
+                        for f in record.features
+                        if f.type != "source"
+                    ])
+                col.plasmids.add(plasmid)
             self.stdout.write(f"{folder} : {col.plasmids.count()} plasmides")
