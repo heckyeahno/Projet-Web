@@ -14,6 +14,6 @@ class TplAdmin(admin.ModelAdmin):
 class SimAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "status", "default_concentration", "created_at")
     list_filter = ("status", "created_at")
-    search_fields = ("user__username", "user__email", "enzymes", "primers")
+    search_fields = ("user__email", "user__first_name", "user__last_name", "enzymes", "primers")
     readonly_fields = ("created_at",)
     filter_horizontal = ("collections", "mapping_tables")
