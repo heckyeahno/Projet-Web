@@ -11,6 +11,8 @@
         <a class="brand" href="{% url 'accueil' %}">PlasmidForge</a>
         <nav>
             {% if user.is_authenticated %}
+                <a href="{% url 'plasmids:plasmid_list' %}">Plasmides</a>
+                <a href="{% url 'plasmids:collection_list' %}">Collections</a>
                 <a href="{% url 'campaigns:simulation_list' %}">Mes simulations</a>
                 <a href="{% url 'campaigns:simulation_create' %}">Nouvelle simulation</a>
                 {% if user.is_staff %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}{{ collection.name }}{% endblock %}
+
+{% block content %}
+<h1>{{ collection.name }}</h1>
+<p>
+    {{ page.paginator.count }} plasmide{{ page.paginator.count|pluralize }} —
+    {% if collection.is_public %}collection publique{% else %}collection privée{% endif %}
+</p>
+
+<p><a href="{% url 'plasmids:collection_list' %}">← Toutes les collections</a></p>
+
+<table>
+    <thead>
+        <tr><th>Identifiant</th><th>Nom</th><th>Longueur</th></tr>
+    </thead>
+    <tbody>
+        {% for p in page %}
+            <tr>
+                <td><a class="pid" href="{% url 'plasmids:plasmid_detail' p.pk %}">{{ p.pid }}</a></td>
+                <td>{{ p.name|default:"—" }}</td>
+                <td>{{ p.length }} pb</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if page.has_other_pages %}
+<nav>
+    {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}">← Précédent</a>
+    {% endif %}
+    <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}">Suivant →</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

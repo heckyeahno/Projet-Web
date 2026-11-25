@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Collections{% endblock %}
+
+{% block content %}
+<h1>Collections de plasmides</h1>
+
+<table>
+    <thead>
+        <tr><th>Nom</th><th>Propriétaire</th><th>Visibilité</th></tr>
+    </thead>
+    <tbody>
+        {% for c in collections %}
+            <tr>
+                <td><a href="{% url 'plasmids:collection_detail' c.pk %}">{{ c.name }}</a></td>
+                <td>{{ c.owner|default:"—" }}</td>
+                <td>{% if c.is_public %}Publique{% else %}Privée{% endif %}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="3">Aucune collection accessible.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
