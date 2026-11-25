@@ -2,12 +2,13 @@ from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .forms import SimForm
-from .models import Simulation
+from .models import CampaignTemplate, Simulation
 from .services import SimulationError, list_res_files, run_sim
 
 
@@ -80,3 +81,25 @@ def sim_rerun(req, pk):
     except SimulationError as exc:
         messages.error(req, f"Échec simulation #{sim.pk} : {exc}")
     return redirect("campaigns:simulation_detail", pk=sim.pk)
+
+
+@login_required
+def tpl_list(req):
+    tpls = CampaignTemplate.objects.filter(
+        Q(is_public=True) | Q(owner=req.user)
+    ).order_by("name")
+    return render(req, "campaigns/template_list.html", {"tpls": tpls})
+
+
+@login_required
+def tpl_dl(req, pk):
+    tpl = get_object_or_404(
+        CampaignTemplate.objects.filter(Q(is_public=True) | Q(owner=req.user)), pk=pk
+    )
+    if not tpl.file:
+        raise Http404("Aucun fichier associé à ce template.")
+    return FileResponse(
+        tpl.file.open("rb"),
+        as_attachment=True,
+        filename=Path(tpl.file.name).name,
+    )

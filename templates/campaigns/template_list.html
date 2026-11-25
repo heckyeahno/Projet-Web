@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Templates de campagne{% endblock %}
+
+{% block content %}
+<h1>Templates de campagne</h1>
+
+<p>Téléchargez un template, remplissez-le, puis lancez
+   <a href="{% url 'campaigns:simulation_create' %}">une simulation</a>.</p>
+
+<table>
+    <thead>
+        <tr><th>Nom</th><th>Propriétaire</th><th>Visibilité</th><th></th></tr>
+    </thead>
+    <tbody>
+        {% for t in tpls %}
+            <tr>
+                <td>{{ t.name }}</td>
+                <td>{{ t.owner|default:"—" }}</td>
+                <td>{% if t.is_public %}Public{% else %}Privé{% endif %}</td>
+                <td>
+                    {% if t.file %}
+                        <a href="{% url 'campaigns:template_download' t.pk %}">Télécharger</a>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="4">Aucun template accessible.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -15,6 +15,7 @@
                 <a href="{% url 'plasmids:collection_list' %}">Collections</a>
                 <a href="{% url 'campaigns:simulation_list' %}">Mes simulations</a>
                 <a href="{% url 'campaigns:simulation_create' %}">Nouvelle simulation</a>
+                <a href="{% url 'campaigns:template_list' %}">Templates</a>
                 {% if user.is_staff %}
                     <a href="/admin/">Administration</a>
                 {% endif %}

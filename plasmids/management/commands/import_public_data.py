@@ -1,11 +1,10 @@
 from pathlib import Path
-
 from Bio import SeqIO
 from django.conf import settings
 from django.core.management.base import BaseCommand
-
 from plasmids.models import Annotation, Collection, Plasmid
-
+from django.core.files import File
+from campaigns.models import CampaignTemplate
 
 class Command(BaseCommand):
     help = "Importe les collections publiques pYTK et pYS avec leurs annotations."
@@ -41,3 +40,12 @@ class Command(BaseCommand):
                     ])
                 col.plasmids.add(plasmid)
             self.stdout.write(f"{folder} : {col.plasmids.count()} plasmides")
+
+        xlsx = data / "Typed_assembly" / "Campaign_display_L1.xlsx"
+        tpl, _ = CampaignTemplate.objects.get_or_create(
+            name="Campaign_display_L1", owner=None, is_public=True
+        )
+        if not tpl.file:
+            with xlsx.open("rb") as fh:
+                tpl.file.save(xlsx.name, File(fh), save=True)
+        self.stdout.write(f"Template public : {tpl.name}")
