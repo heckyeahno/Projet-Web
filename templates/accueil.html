@@ -10,11 +10,12 @@
 </p>
 
 {% if user.is_authenticated %}
-    <p>Connectée en tant que {{ user.email }}.</p>
     <p>
-        <a class="btn" href="{% url 'campaigns:simulation_create' %}">Simuler une campagne</a>
+        Connectée en tant que
+        {% if user.username %}{{ user.username }} ({{ user.email }}){% else %}{{ user.email }}{% endif %}.
     </p>
-{% else %}
-    <p><a class="btn" href="{% url 'login_user' %}">Se connecter</a></p>
 {% endif %}
+<p>
+    <a class="btn" href="{% url 'campaigns:simulation_create' %}">Simuler une campagne</a>
+</p>
 {% endblock %}

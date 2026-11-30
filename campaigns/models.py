@@ -31,7 +31,11 @@ class Simulation(models.Model):
         FAILED = "failed", "Échec"
 
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="simulations"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="simulations",
+        null=True,
+        blank=True,
     )
     filled_template = models.FileField(upload_to="simulations/")
     collections = models.ManyToManyField(Collection, related_name="simulations")

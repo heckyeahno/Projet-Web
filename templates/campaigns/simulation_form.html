@@ -4,7 +4,15 @@
 {% block content %}
 <h1>Simuler une campagne</h1>
 
-<form method="post" enctype="multipart/form-data">
+{% if not user.is_authenticated %}
+    <p>
+        Mode invité : vous pouvez lancer une simulation uniquement à partir des données publiques.
+        <a href="{% url 'login_user' %}">Connectez-vous</a> ou
+        <a href="{% url 'Inscription' %}">créez un compte</a> pour téléverser vos propres fichiers.
+    </p>
+{% endif %}
+
+<form method="post"{% if user.is_authenticated %} enctype="multipart/form-data"{% endif %}>
     {% csrf_token %}
 
     {% if form.non_field_errors %}
@@ -14,50 +22,73 @@
     <fieldset>
         <legend>Template de campagne (obligatoire)</legend>
         <div class="field">
-            {{ form.filled_template.label_tag }}
-            {{ form.filled_template }}
-            {{ form.filled_template.errors }}
+            {{ form.public_template.label_tag }}
+            {{ form.public_template }}
+            {{ form.public_template.errors }}
         </div>
+        {% if user.is_authenticated %}
+            <div class="field">
+                {{ form.filled_template.label_tag }}
+                {{ form.filled_template }}
+                {{ form.filled_template.errors }}
+            </div>
+        {% endif %}
     </fieldset>
 
     <fieldset>
-        <legend>Collection de plasmides (sélection et/ou archive)</legend>
+        <legend>
+            {% if user.is_authenticated %}
+                Collection de plasmides (sélection et/ou archive)
+            {% else %}
+                Collection de plasmides publique
+            {% endif %}
+        </legend>
         <div class="field">
             {{ form.collections.label_tag }}
             {{ form.collections }}
             {{ form.collections.errors }}
         </div>
-        <div class="field">
-            {{ form.new_col_f.label_tag }}
-            {{ form.new_col_f }}
-            {{ form.new_col_f.errors }}
-        </div>
-        <div class="field">
-            {{ form.new_col_name.label_tag }}
-            {{ form.new_col_name }}
-            {{ form.new_col_name.errors }}
-        </div>
+        {% if user.is_authenticated %}
+            <div class="field">
+                {{ form.new_col_f.label_tag }}
+                {{ form.new_col_f }}
+                {{ form.new_col_f.errors }}
+            </div>
+            <div class="field">
+                {{ form.new_col_name.label_tag }}
+                {{ form.new_col_name }}
+                {{ form.new_col_name.errors }}
+            </div>
+        {% endif %}
     </fieldset>
 
     <fieldset>
-      <legend>Correspondances nom / identifiant (sélection et/ou fichiers)</legend>
+        <legend>
+            {% if user.is_authenticated %}
+                Correspondances nom / identifiant (sélection et/ou fichiers)
+            {% else %}
+                Correspondances nom / identifiant publiques
+            {% endif %}
+        </legend>
         <div class="field">
             {{ form.mapping_tables.label_tag }}
             {{ form.mapping_tables }}
             {{ form.mapping_tables.errors }}
         </div>
-        <div class="field">
-            {{ form.new_map_fs.label_tag }}
-            {{ form.new_map_fs }}
-            {{ form.new_map_fs.errors }}
-        </div>
-        <div class="field">
-            {{ form.new_map_name.label_tag }}
-            {{ form.new_map_name }}
-            {{ form.new_map_name.errors }}
-        </div>
+        {% if user.is_authenticated %}
+            <div class="field">
+                {{ form.new_map_fs.label_tag }}
+                {{ form.new_map_fs }}
+                {{ form.new_map_fs.errors }}
+            </div>
+            <div class="field">
+                {{ form.new_map_name.label_tag }}
+                {{ form.new_map_name }}
+                {{ form.new_map_name.errors }}
+            </div>
+        {% endif %}
     </fieldset>
 
-      <button type="submit" class="btn">Lancer la simulation</button>
+    <button type="submit" class="btn">Lancer la simulation</button>
 </form>
 {% endblock %}

@@ -31,12 +31,14 @@ pip install -r requirements.txt
 ```bash
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py import_public_data
 python manage.py runserver
 ```
 ou bien
 ```bash
 python3 manage.py migrate
 python3 manage.py createsuperuser
+python3 manage.py import_public_data
 python3 manage.py runserver
 ```
 L'application est alors accessible sur http://localhost:8000
@@ -66,11 +68,12 @@ Téléverser un xlsx modifié et mettre à jour la modélisation en base à part
 
 ### Avantage à être une utilisatrice connectée, et possibilité de ne pas l'être
 
-Pouvoir se servir de l’application sans être connectée - En cours, création de views et d'url pour les invitées avec des fonctions limités (non listées comme @login required)
+Pouvoir se servir de l’application sans être connectée. 
+Pour l'instant, les invitées peuvent réaliser des simulations et consulter les informations publiques. Ils ne peuvent pas déposer de fichiers.
 
 ### Gestion des utilisatrices
 
-Interface administratrice : liste des utilisatrices, promotion au rang d’administratrice, date et heure de dernière connexion. En cours, la date et heure de connexion non implementées. Champs:nom, username à rajouter.
+Interface administratrice : liste des utilisatrices, promotion au rang d’administratrice, date et heure de dernière connexion. 
 
 Rôle de lectrice : consulter la base via un formulaire de requêtes. Non commencé mais prévu par l'ajout d'un nouveau model. 
 

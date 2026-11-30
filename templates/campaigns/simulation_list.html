@@ -8,6 +8,14 @@
     <a href="{% url 'campaigns:simulation_create' %}" class="btn">Nouvelle simulation</a>
 </p>
 
+{% if not user.is_authenticated %}
+    <p>
+        Mode invité : seules les simulations lancées durant cette session sont affichées.
+        <a href="{% url 'login_user' %}">Connectez-vous</a> ou
+        <a href="{% url 'Inscription' %}">créez un compte</a> pour conserver votre historique.
+    </p>
+{% endif %}
+
 {% if sims %}
     <table>
         <thead>
