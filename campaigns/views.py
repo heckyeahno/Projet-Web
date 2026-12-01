@@ -1,5 +1,5 @@
 from pathlib import Path
-
+from django.core.paginator import Paginator
 from django.contrib import messages
 from django.db.models import Q
 from django.http import FileResponse, Http404
@@ -41,8 +41,8 @@ def _accessible_tpls(user):
 
 def sim_list(req):
     sims = _accessible_sims(req).prefetch_related("collections", "mapping_tables")
-    return render(req, "campaigns/simulation_list.html", {"sims": sims})
-
+    page = Paginator(sims, 25).get_page(req.GET.get("page"))
+    return render(req, "campaigns/simulation_list.html", {"page": page})
 
 def sim_create(req):
     if req.method == "POST":
@@ -105,8 +105,8 @@ def sim_rerun(req, pk):
 
 def tpl_list(req):
     tpls = _accessible_tpls(req.user).order_by("name")
-    return render(req, "campaigns/template_list.html", {"tpls": tpls})
-
+    page = Paginator(tpls, 25).get_page(req.GET.get("page"))
+    return render(req, "campaigns/template_list.html", {"page": page})
 
 def tpl_dl(req, pk):
     tpl = get_object_or_404(_accessible_tpls(req.user), pk=pk)

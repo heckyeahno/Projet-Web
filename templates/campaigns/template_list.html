@@ -8,12 +8,14 @@
 <p>Téléchargez un template, remplissez-le, puis lancez
    <a href="{% url 'campaigns:simulation_create' %}">une simulation</a>.</p>
 
+<p>{{ page.paginator.count }} template{{ page.paginator.count|pluralize }}</p>
+
 <table>
     <thead>
         <tr><th>Nom</th><th>Propriétaire</th><th>Visibilité</th><th></th></tr>
     </thead>
     <tbody>
-        {% for t in tpls %}
+        {% for t in page %}
             <tr>
                 <td>{{ t.name }}</td>
                 <td>{{ t.owner|default:"—" }}</td>
@@ -29,4 +31,16 @@
         {% endfor %}
     </tbody>
 </table>
+
+{% if page.has_other_pages %}
+<nav>
+    {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}">← Précédent</a>
+    {% endif %}
+    <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}">Suivant →</a>
+    {% endif %}
+</nav>
+{% endif %}
 {% endblock %}

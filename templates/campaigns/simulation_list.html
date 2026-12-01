@@ -16,37 +16,49 @@
     </p>
 {% endif %}
 
-{% if sims %}
-    <table>
-        <thead>
+<p>{{ page.paginator.count }} simulation{{ page.paginator.count|pluralize }}</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Date</th>
+            <th>Statut</th>
+            <th>Collections</th>
+            <th>Correspondances</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for s in page %}
             <tr>
-                <th>#</th>
-                <th>Date</th>
-                <th>Statut</th>
-                <th>Collections</th>
-                <th>Correspondances</th>
-                <th>Actions</th>
+                <td>{{ s.pk }}</td>
+                <td>{{ s.created_at|date:"d/m/Y H:i" }}</td>
+                <td><span class="badge badge-{{ s.status }}">{{ s.get_status_display }}</span></td>
+                <td>{{ s.collections.count }}</td>
+                <td>{{ s.mapping_tables.count }}</td>
+                <td>
+                    <a href="{% url 'campaigns:simulation_detail' s.pk %}">Détails</a>
+                    {% if s.result %}
+                        | <a href="{% url 'campaigns:simulation_download_result' s.pk %}">Télécharger (.zip)</a>
+                    {% endif %}
+                </td>
             </tr>
-        </thead>
-        <tbody>
-            {% for s in sims %}
-                <tr>
-                    <td>{{ s.pk }}</td>
-                    <td>{{ s.created_at|date:"d/m/Y H:i" }}</td>
-                    <td><span class="badge badge-{{ s.status }}">{{ s.get_status_display }}</span></td>
-                    <td>{{ s.collections.count }}</td>
-                    <td>{{ s.mapping_tables.count }}</td>
-                    <td>
-                        <a href="{% url 'campaigns:simulation_detail' s.pk %}">Détails</a>
-                        {% if s.result %}
-                            | <a href="{% url 'campaigns:simulation_download_result' s.pk %}">Télécharger (.zip)</a>
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-{% else %}
-    <p>Vous n'avez pas encore lancé de simulation.</p>
+        {% empty %}
+            <tr><td colspan="6">Vous n'avez pas encore lancé de simulation.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if page.has_other_pages %}
+<nav>
+    {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}">← Précédent</a>
+    {% endif %}
+    <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}">Suivant →</a>
+    {% endif %}
+</nav>
 {% endif %}
 {% endblock %}
