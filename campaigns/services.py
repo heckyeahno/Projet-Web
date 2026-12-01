@@ -91,15 +91,17 @@ def import_col_from_arch(f, name: str, owner) -> Collection:
                     items.append((mp.name, fo.read()))
     f.seek(0)
 
-    pls = []
+    col.n_dup = 0
     for fname, raw in items:
         pid, pname, seq, gb = _parse_seq_bytes(fname, raw)
-        pls.append(
-            Plasmid(pid=pid, name=pname, sequence=seq, length=len(seq), genbank=gb)
-        )
-    if pls:
-        created = Plasmid.objects.bulk_create(pls)
-        col.plasmids.add(*created)
+        plasmid = Plasmid.objects.filter(sequence=seq).first() if seq else None
+        if plasmid is None:
+            plasmid = Plasmid.objects.create(
+                pid=pid, name=pname, sequence=seq, length=len(seq), genbank=gb
+            )
+        else:
+            col.n_dup += 1
+        col.plasmids.add(plasmid)
     return col
 
 

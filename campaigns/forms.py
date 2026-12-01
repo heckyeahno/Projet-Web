@@ -391,7 +391,9 @@ class SimForm(forms.ModelForm):
                 cf = self.cleaned_data.get("new_col_f")
                 if cf is not None:
                     cname = (self.cleaned_data.get("new_col_name") or "").strip() or Path(cf.name).stem
-                    cols.append(import_col_from_arch(cf, cname, owner))
+                    new_col = import_col_from_arch(cf, cname, owner)
+                    self.n_dup = new_col.n_dup
+                    cols.append(new_col)
             sim.collections.set(cols)
 
             maps = list(self.cleaned_data.get("mapping_tables") or [])
