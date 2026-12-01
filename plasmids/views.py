@@ -2,8 +2,8 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 
-from .models import Collection, Plasmid
-
+from .forms import SANS_TYPE, PlasmidSearchForm
+from .models import Collection, MappingEntry, Plasmid
 
 def _accessible_collections(user):
     if user.is_authenticated:
@@ -24,13 +24,52 @@ def _accessible_plasmids(user):
 
 
 def plasmid_list(request):
-    q = request.GET.get("q", "").strip()
+    form = PlasmidSearchForm(request.GET)
     plasmids = _accessible_plasmids(request.user)
-    if q:
-        plasmids = plasmids.filter(Q(pid__icontains=q) | Q(name__icontains=q))
-    page = Paginator(plasmids.order_by("pid"), 25).get_page(request.GET.get("page"))
-    return render(request, "plasmids/plasmid_list.html", {"page": page, "q": q})
 
+    if form.is_valid():
+        nom = form.cleaned_data["nom"].strip()
+        motif = form.cleaned_data["motif"]
+        types = form.cleaned_data["types"]
+        sites = form.cleaned_data["sites"]
+
+        if nom:
+            plasmids = plasmids.filter(
+                Q(pid__icontains=nom) | Q(name__icontains=nom)
+            )
+
+        if motif:
+            plasmids = plasmids.filter(sequence__icontains=motif)
+
+        if types:
+            condition = Q()
+            choisis = [t for t in types if t != SANS_TYPE]
+            if choisis:
+                pids = MappingEntry.objects.filter(
+                    type__in=choisis
+                ).values_list("pid", flat=True)
+                condition = condition | Q(pid__in=list(pids))
+            if SANS_TYPE in types:
+                avec_type = MappingEntry.objects.exclude(
+                    type=""
+                ).values_list("pid", flat=True)
+                condition = condition | ~Q(pid__in=list(avec_type))
+            plasmids = plasmids.filter(condition)
+
+        if sites:
+            for site in sites:
+                plasmids = plasmids.filter(
+                    annotations__feature_type="protein_bind",
+                    annotations__label__icontains=site,
+                )
+            plasmids = plasmids.distinct()
+
+    page = Paginator(plasmids.order_by("pid"), 25).get_page(
+        request.GET.get("page")
+    )
+    return render(
+        request, "plasmids/plasmid_list.html", {"page": page, "form": form}
+    )
 
 def plasmid_detail(request, pk):
     plasmid = get_object_or_404(_accessible_plasmids(request.user), pk=pk)

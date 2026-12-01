@@ -6,8 +6,7 @@
 <h1>Plasmides</h1>
 
 <form method="get">
-    <label for="q">Identifiant ou nom</label>
-    <input type="search" name="q" id="q" value="{{ q }}" placeholder="pYTK045">
+    {{ form.as_p }}
     <button type="submit">Rechercher</button>
 </form>
 
@@ -33,11 +32,11 @@
 {% if page.has_other_pages %}
 <nav>
     {% if page.has_previous %}
-        <a href="?q={{ q }}&page={{ page.previous_page_number }}">← Précédent</a>
+        <a href="{% querystring page=page.previous_page_number %}">← Précédent</a>
     {% endif %}
     <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
     {% if page.has_next %}
-        <a href="?q={{ q }}&page={{ page.next_page_number }}">Suivant →</a>
+        <a href="{% querystring page=page.next_page_number %}"> Suivant -> </a>
     {% endif %}
 </nav>
 {% endif %}

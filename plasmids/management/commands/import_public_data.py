@@ -2,9 +2,10 @@ from pathlib import Path
 from Bio import SeqIO
 from django.conf import settings
 from django.core.management.base import BaseCommand
-from plasmids.models import Annotation, Collection, Plasmid
+from plasmids.models import Annotation, Collection, MappingEntry, MappingTable, Plasmid
 from django.core.files import File
 from campaigns.models import CampaignTemplate
+from campaigns.services import import_map_from_file
 
 class Command(BaseCommand):
     help = "Importe les collections publiques pYTK et pYS avec leurs annotations."
@@ -49,3 +50,31 @@ class Command(BaseCommand):
             with xlsx.open("rb") as fh:
                 tpl.file.save(xlsx.name, File(fh), save=True)
         self.stdout.write(f"Template public : {tpl.name}")
+                # --- Import des fichiers de correspondance publics ---
+        fichiers = [
+            ("iP_mapping_typed", data / "Typed_assembly" / "iP_mapping_typed.csv"),
+            ("iP_mapping_Simple", data / "Simple_assembly" / "iP_mapping_Simple.csv"),
+        ]
+        for nom, chemin in fichiers:
+            if MappingTable.objects.filter(name=nom, is_public=True).exists():
+                self.stdout.write(f"{nom} : deja importee")
+                continue
+            with chemin.open("rb") as fh:
+                table = import_map_from_file(fh, nom, None)
+            table.is_public = True
+            table.save()
+            self.stdout.write(f"{nom} : {table.entries.count()} correspondances")
+
+        # --- Remplissage du nom des plasmides ---
+        noms = {}
+        for entry in MappingEntry.objects.filter(table__is_public=True).order_by("id"):
+            if entry.pid not in noms:
+                noms[entry.pid] = entry.name
+
+        total = 0
+        for plasmid in Plasmid.objects.filter(name=""):
+            if plasmid.pid in noms:
+                plasmid.name = noms[plasmid.pid]
+                plasmid.save()
+                total += 1
+        self.stdout.write(f"Noms renseignes : {total} plasmides")
