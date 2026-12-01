@@ -49,6 +49,13 @@ def sim_create(req):
         form = SimForm(req.POST, req.FILES, user=req.user)
         if form.is_valid():
             sim = form.save_all(user=req.user)
+            n_dup = getattr(form, "n_dup", 0)
+            if n_dup:
+                messages.warning(
+                    req,
+                    f"{n_dup} séquence(s) de l'archive existaient déjà en base : "
+                    "les plasmides existants ont été réutilisés.",
+                )
             if not req.user.is_authenticated:
                 _remember_anon_sim(req, sim.pk)
             try:
