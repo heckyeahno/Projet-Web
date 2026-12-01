@@ -14,7 +14,7 @@
         <tr><th>Type</th><th>Label</th><th>Position</th><th>Brin</th></tr>
     </thead>
     <tbody>
-        {% for a in plasmid.annotations.all %}
+        {% for a in annotations %}
             <tr>
                 <td>{{ a.feature_type }}</td>
                 <td>{{ a.label|default:"—" }}</td>
@@ -28,7 +28,13 @@
 </table>
 
 <h2>Séquence</h2>
-<pre class="mono" style="white-space: pre-wrap; word-break: break-all;
-     max-height: 320px; overflow: auto; border: 1px solid #d1d5db;
-     border-radius: 6px; padding: 1rem; background: #fff;">{{ plasmid.sequence }}</pre>
+{% if legend %}
+<p class="seq-legend">
+    {% for t, c in legend %}<span style="background: {{ c }}; padding: 0 .5rem; border-radius: 4px; margin-right: .4rem;">{{ t }}</span>{% endfor %}
+    <small>(italique = brin −, survol = détail de l'annotation)</small>
+</p>
+{% endif %}
+<pre class="mono seq-view" style="max-height: 480px; overflow: auto; border: 1px solid #d1d5db;
+     border-radius: 6px; padding: 1rem; background: #fff; line-height: 1.6;">{% for line in seq_lines %}{{ line }}
+{% endfor %}</pre>
 {% endblock %}

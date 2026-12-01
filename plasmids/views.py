@@ -1,9 +1,9 @@
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
-
 from .forms import SANS_TYPE, PlasmidSearchForm
 from .models import Collection, MappingEntry, Plasmid
+from .visualisation import build_sequence_view
 
 def _accessible_collections(user):
     if user.is_authenticated:
@@ -73,7 +73,18 @@ def plasmid_list(request):
 
 def plasmid_detail(request, pk):
     plasmid = get_object_or_404(_accessible_plasmids(request.user), pk=pk)
-    return render(request, "plasmids/plasmid_detail.html", {"plasmid": plasmid})
+    annotations = list(plasmid.annotations.all())
+    seq_lines, legend = build_sequence_view(plasmid.sequence, annotations)
+    return render(
+        request,
+        "plasmids/plasmid_detail.html",
+        {
+            "plasmid": plasmid,
+            "annotations": annotations,
+            "seq_lines": seq_lines,
+            "legend": legend,
+        },
+    )
 
 
 def collection_list(request):

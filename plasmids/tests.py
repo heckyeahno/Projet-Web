@@ -1,8 +1,9 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
-
 from .models import Collection, Plasmid
+from types import SimpleNamespace
+from .visualisation import build_sequence_view
 
 User = get_user_model()
 
@@ -75,3 +76,14 @@ class PublicPlasmidsAccessTests(TestCase):
             self.client.get(reverse("plasmids:plasmid_detail", args=[self.priv_p.pk])).status_code,
             404,
         )
+    
+    class SequenceViewTests(TestCase):
+        def test_annotation_plus_specifique_prioritaire(self):
+            seq = "A" * 10
+            big = SimpleNamespace(feature_type="CDS", label="g", start=0, end=10, strand=1)
+            small = SimpleNamespace(feature_type="promoter", label="p", start=2, end=4, strand=-1)
+            lines, legend = build_sequence_view(seq, [big, small], width=60)
+            html = str(lines[0])
+            self.assertIn("font-style:italic", html)
+            self.assertIn(">AA</span>", html)
+            self.assertEqual([t for t, _ in legend], ["CDS", "promoter"])
