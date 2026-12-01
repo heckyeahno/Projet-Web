@@ -41,6 +41,42 @@
 </fieldset>
 
 <fieldset>
+    <legend>Paramètres optionnels</legend>
+    <ul>
+        <li>
+            <strong>Enzymes de restriction :</strong>
+            {% for e in enzs %}<code>{{ e }}</code>{% if not forloop.last %}, {% endif %}{% empty %}aucune{% endfor %}
+        </li>
+        <li>
+            <strong>Paires d'amorces PCR :</strong>
+            {% for a, b in pairs %}<code>{{ a }} / {{ b }}</code>{% if not forloop.last %}, {% endif %}{% empty %}aucune{% endfor %}
+        </li>
+        <li>
+            <strong>Fichier d'amorces :</strong>
+            {% if sim.primers_f %}{{ sim.primers_f.name }}{% else %}aucun{% endif %}
+        </li>
+        <li>
+            <strong>Fichier de concentrations :</strong>
+            {% if sim.conc_f %}{{ sim.conc_f.name }}{% else %}aucun{% endif %}
+        </li>
+        <li>
+            <strong>Concentrations saisies (ng/µL) :</strong>
+            {% for k, v in sim.plasmid_C.items %}<code>{{ k }} = {{ v }}</code>{% if not forloop.last %}, {% endif %}{% empty %}aucune{% endfor %}
+        </li>
+        <li>
+            <strong>Paramètres de dilution :</strong>
+            {% if dil %}
+                <ul>
+                    {% for k, v in dil.items %}
+                        <li><code>{{ k }}</code> = {{ v }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}valeurs par défaut d'InSillyClo{% endif %}
+        </li>
+    </ul>
+</fieldset>
+
+<fieldset>
     <legend>Résultats</legend>
     {% if sim.result %}
         <p>
