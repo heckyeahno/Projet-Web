@@ -10,14 +10,14 @@
     <header>
         <a class="brand" href="{% url 'accueil' %}">PlasmidForge</a>
         <nav>
+            <a href="{% url 'plasmids:plasmid_list' %}">Plasmides</a>
+            <a href="{% url 'plasmids:collection_list' %}">Collections</a>
+            <a href="{% url 'campaigns:simulation_list' %}">Mes simulations</a>
+            <a href="{% url 'campaigns:simulation_create' %}">Nouvelle simulation</a>
+            <a href="{% url 'campaigns:template_list' %}">Templates</a>
             {% if user.is_authenticated %}
-                <a href="{% url 'plasmids:plasmid_list' %}">Plasmides</a>
-                <a href="{% url 'plasmids:collection_list' %}">Collections</a>
-                <a href="{% url 'campaigns:simulation_list' %}">Mes simulations</a>
-                <a href="{% url 'campaigns:simulation_create' %}">Nouvelle simulation</a>
-                <a href="{% url 'campaigns:template_list' %}">Templates</a>
                 {% if user.is_staff %}
-                    <a href="/admin/">Administration</a>
+                    <a href="{% url 'admin_user_list' %}">Administration</a>
                 {% endif %}
                 <form method="post" action="{% url 'logout' %}">
                     {% csrf_token %}

@@ -17,12 +17,14 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
-from django.contrib.auth.decorators import login_required
+
+accueil_view = TemplateView.as_view(template_name='accueil.html')
 
 urlpatterns = [
+    path('', accueil_view, name='accueil'),
+    path('accueil/', accueil_view),
     path("", include("accounts.urls")),
     path("campaigns/", include("campaigns.urls")),
     path('admin/', admin.site.urls),
-    path('accueil/', login_required(TemplateView.as_view(template_name='accueil.html')), name = 'accueil'),
     path("plasmids/", include("plasmids.urls")),
 ]

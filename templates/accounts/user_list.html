@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Administration des utilisatrices{% endblock %}
+
+{% block content %}
+<h1>Administration des utilisatrices</h1>
+
+<p>
+    <a class="btn btn-secondary" href="/admin/">Interface Django Admin</a>
+</p>
+
+<form method="get">
+    <label for="q">Rechercher une utilisatrice</label>
+    <input
+        type="text"
+        id="q"
+        name="q"
+        value="{{ q }}"
+        placeholder="Nom d'utilisatrice, nom ou email"
+    >
+    <button type="submit">Rechercher</button>
+    {% if q %}
+        <a href="{% url 'admin_user_list' %}">Réinitialiser</a>
+    {% endif %}
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Username</th>
+            <th>Nom</th>
+            <th>Email</th>
+            <th>Rôle</th>
+            <th>Dernière connexion</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for u in users %}
+            <tr>
+                <td>{{ u.username|default:"—" }}</td>
+                <td>
+                    {% if u.last_name or u.first_name %}
+                        {{ u.last_name }}{% if u.first_name %} {{ u.first_name }}{% endif %}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>{{ u.email }}</td>
+                <td>
+                    {% if u.is_staff %}
+                        <span class="badge badge-success">Administratrice</span>
+                    {% else %}
+                        <span class="badge badge-pending">Utilisatrice</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if u.last_login %}
+                        {{ u.last_login|date:"d/m/Y H:i:s" }}
+                    {% else %}
+                        Jamais connectée
+                    {% endif %}
+                </td>
+                <td>
+                    {% if u == request.user %}
+                        <span>Compte actuel</span>
+                    {% else %}
+                        <form method="post" action="{% url 'toggle_admin_user' u.pk %}">
+                            {% csrf_token %}
+                            {% if u.is_staff %}
+                                <button type="submit" class="btn-secondary">Retirer droits admin</button>
+                            {% else %}
+                                <button type="submit">Promouvoir administratrice</button>
+                            {% endif %}
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="6">Aucune utilisatrice trouvée.</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

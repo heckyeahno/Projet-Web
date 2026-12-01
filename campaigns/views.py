@@ -1,7 +1,6 @@
 from pathlib import Path
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,22 +10,47 @@ from .forms import SimForm
 from .models import CampaignTemplate, Simulation
 from .services import SimulationError, list_res_files, run_sim
 
+ANON_SIM_SESSION_KEY = "anon_sim_ids"
 
-@login_required
+
+def _anon_sim_ids(req) -> list[int]:
+    return list(req.session.get(ANON_SIM_SESSION_KEY, []))
+
+
+def _remember_anon_sim(req, sim_id: int) -> None:
+    ids = _anon_sim_ids(req)
+    if sim_id not in ids:
+        ids.append(sim_id)
+        req.session[ANON_SIM_SESSION_KEY] = ids
+
+
+def _accessible_sims(req):
+    if req.user.is_authenticated:
+        return Simulation.objects.filter(user=req.user)
+    ids = _anon_sim_ids(req)
+    if not ids:
+        return Simulation.objects.none()
+    return Simulation.objects.filter(user__isnull=True, pk__in=ids)
+
+
+def _accessible_tpls(user):
+    if user.is_authenticated:
+        return CampaignTemplate.objects.filter(Q(is_public=True) | Q(owner=user))
+    return CampaignTemplate.objects.filter(is_public=True)
+
+
 def sim_list(req):
-    sims = (
-        Simulation.objects.filter(user=req.user)
-        .prefetch_related("collections", "mapping_tables")
-    )
+    sims = _accessible_sims(req).prefetch_related("collections", "mapping_tables")
     return render(req, "campaigns/simulation_list.html", {"sims": sims})
 
 
-@login_required
 def sim_create(req):
     if req.method == "POST":
         form = SimForm(req.POST, req.FILES, user=req.user)
         if form.is_valid():
             sim = form.save_all(user=req.user)
+            if not req.user.is_authenticated:
+                _remember_anon_sim(req, sim.pk)
             try:
                 run_sim(sim)
                 messages.success(req, f"Simulation #{sim.pk} terminée.")
@@ -39,12 +63,10 @@ def sim_create(req):
     return render(req, "campaigns/simulation_form.html", {"form": form})
 
 
-@login_required
 def sim_detail(req, pk):
     sim = get_object_or_404(
-        Simulation.objects.prefetch_related("collections", "mapping_tables"),
+        _accessible_sims(req).prefetch_related("collections", "mapping_tables"),
         pk=pk,
-        user=req.user,
     )
     return render(
         req,
@@ -59,9 +81,8 @@ def sim_detail(req, pk):
     )
 
 
-@login_required
 def sim_dl(req, pk):
-    sim = get_object_or_404(Simulation, pk=pk, user=req.user)
+    sim = get_object_or_404(_accessible_sims(req), pk=pk)
     if not sim.result:
         raise Http404("Aucun résultat disponible.")
     return FileResponse(
@@ -71,10 +92,9 @@ def sim_dl(req, pk):
     )
 
 
-@login_required
 @require_POST
 def sim_rerun(req, pk):
-    sim = get_object_or_404(Simulation, pk=pk, user=req.user)
+    sim = get_object_or_404(_accessible_sims(req), pk=pk)
     try:
         run_sim(sim)
         messages.success(req, f"Simulation #{sim.pk} relancée.")
@@ -83,19 +103,13 @@ def sim_rerun(req, pk):
     return redirect("campaigns:simulation_detail", pk=sim.pk)
 
 
-@login_required
 def tpl_list(req):
-    tpls = CampaignTemplate.objects.filter(
-        Q(is_public=True) | Q(owner=req.user)
-    ).order_by("name")
+    tpls = _accessible_tpls(req.user).order_by("name")
     return render(req, "campaigns/template_list.html", {"tpls": tpls})
 
 
-@login_required
 def tpl_dl(req, pk):
-    tpl = get_object_or_404(
-        CampaignTemplate.objects.filter(Q(is_public=True) | Q(owner=req.user)), pk=pk
-    )
+    tpl = get_object_or_404(_accessible_tpls(req.user), pk=pk)
     if not tpl.file:
         raise Http404("Aucun fichier associé à ce template.")
     return FileResponse(

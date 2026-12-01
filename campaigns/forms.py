@@ -11,7 +11,7 @@ from django.db.models import Q
 
 from plasmids.models import Collection, MappingTable
 
-from .models import Simulation
+from .models import CampaignTemplate, Simulation
 from .services import import_col_from_arch, import_map_from_file, is_seq_file
 
 TPL_EXTS = {".xlsx", ".xls", ".ods"}
@@ -127,6 +127,11 @@ def _parse_kv_map(raw: str, *, allow_zero: bool = False, lbl: str = "paramètre"
 
 
 class SimForm(forms.ModelForm):
+    public_template = forms.ModelChoiceField(
+        queryset=CampaignTemplate.objects.none(),
+        required=False,
+        label="Template de campagne existant",
+    )
     collections = forms.ModelMultipleChoiceField(
         queryset=Collection.objects.none(),
         required=False,
@@ -201,21 +206,44 @@ class SimForm(forms.ModelForm):
             "min_rem_V": "Volume minimal restant par puits (µL)",
         }
 
+    UPLOAD_FIELDS = (
+        "filled_template",
+        "new_col_f",
+        "new_col_name",
+        "new_map_fs",
+        "new_map_name",
+        "primers_f",
+        "conc_f",
+    )
+
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        if user is not None and getattr(user, "is_authenticated", False):
+        self.is_authenticated = bool(
+            user is not None and getattr(user, "is_authenticated", False)
+        )
+        if self.is_authenticated:
             q = Q(owner=user) | Q(is_public=True)
-            self.fields["collections"].queryset = Collection.objects.filter(q).distinct()
-            self.fields["mapping_tables"].queryset = MappingTable.objects.filter(q).distinct()
+            self.fields["filled_template"].required = False
         else:
-            self.fields["collections"].queryset = Collection.objects.none()
-            self.fields["mapping_tables"].queryset = MappingTable.objects.none()
+            q = Q(is_public=True)
+            for fname in self.UPLOAD_FIELDS:
+                self.fields.pop(fname, None)
+            self.fields["public_template"].required = True
+            self.fields["public_template"].label = "Template de campagne public"
+            self.fields["collections"].required = True
+            self.fields["mapping_tables"].required = True
+
+        self.fields["public_template"].queryset = (
+            CampaignTemplate.objects.filter(q).exclude(file="").distinct().order_by("name")
+        )
+        self.fields["collections"].queryset = Collection.objects.filter(q).distinct()
+        self.fields["mapping_tables"].queryset = MappingTable.objects.filter(q).distinct()
 
     def clean_filled_template(self):
         f = self.cleaned_data.get("filled_template")
         if not f:
-            raise ValidationError("Le template de campagne rempli est obligatoire.")
+            return None
         if f.size == 0:
             raise ValidationError("Le fichier template est vide.")
         suf = Path(f.name).suffix.lower()
@@ -295,16 +323,39 @@ class SimForm(forms.ModelForm):
     def clean(self):
         cd = super().clean()
 
+        if not self.is_authenticated and self.files:
+            raise ValidationError(
+                "Les utilisatrices anonymes ne peuvent pas téléverser de fichiers."
+            )
+
+        if self.is_authenticated:
+            if not cd.get("filled_template") and not cd.get("public_template"):
+                self.add_error(
+                    "filled_template",
+                    "Téléversez un template rempli ou sélectionnez un template existant.",
+                )
+        else:
+            pub_tpl = cd.get("public_template")
+            if not pub_tpl or not pub_tpl.file:
+                self.add_error(
+                    "public_template",
+                    "Sélectionnez un template de campagne public.",
+                )
+
         cols = cd.get("collections")
         if (not cols or len(cols) == 0) and not cd.get("new_col_f"):
             raise ValidationError(
-                "Sélectionnez au moins une collection ou importez une archive."
+                "Sélectionnez au moins une collection."
+                if not self.is_authenticated
+                else "Sélectionnez au moins une collection ou importez une archive."
             )
 
         maps = cd.get("mapping_tables")
         if (not maps or len(maps) == 0) and not (cd.get("new_map_fs") or []):
             raise ValidationError(
-                "Sélectionnez ou importez au moins une table de correspondance."
+                "Sélectionnez au moins une table de correspondance."
+                if not self.is_authenticated
+                else "Sélectionnez ou importez au moins une table de correspondance."
             )
 
         self._chk_pos(cd, "default_concentration", zero=False)
@@ -321,30 +372,38 @@ class SimForm(forms.ModelForm):
 
         return cd
 
-    def save_all(self, user) -> Simulation:
+    def save_all(self, user=None) -> Simulation:
+        is_auth = bool(user is not None and getattr(user, "is_authenticated", False))
+        owner = user if is_auth else None
         with transaction.atomic():
             sim: Simulation = super().save(commit=False)
-            sim.user = user
+            sim.user = owner
+            if not sim.filled_template:
+                pub_tpl = self.cleaned_data.get("public_template")
+                if pub_tpl and pub_tpl.file:
+                    sim.filled_template.name = pub_tpl.file.name
             sim.plasmid_C = self.cleaned_data.get("plasmid_C_txt") or {}
             sim.dil_params = self.cleaned_data.get("extra_dil") or {}
             sim.save()
 
             cols = list(self.cleaned_data.get("collections") or [])
-            cf = self.cleaned_data.get("new_col_f")
-            if cf is not None:
-                cname = (self.cleaned_data.get("new_col_name") or "").strip() or Path(cf.name).stem
-                cols.append(import_col_from_arch(cf, cname, user))
+            if is_auth:
+                cf = self.cleaned_data.get("new_col_f")
+                if cf is not None:
+                    cname = (self.cleaned_data.get("new_col_name") or "").strip() or Path(cf.name).stem
+                    cols.append(import_col_from_arch(cf, cname, owner))
             sim.collections.set(cols)
 
             maps = list(self.cleaned_data.get("mapping_tables") or [])
-            mfs = self.cleaned_data.get("new_map_fs") or []
-            m_pfx = (self.cleaned_data.get("new_map_name") or "").strip()
-            for idx, mf in enumerate(mfs, start=1):
-                if m_pfx:
-                    mname = m_pfx if len(mfs) == 1 else f"{m_pfx} ({idx})"
-                else:
-                    mname = Path(mf.name).stem
-                maps.append(import_map_from_file(mf, mname, user))
+            if is_auth:
+                mfs = self.cleaned_data.get("new_map_fs") or []
+                m_pfx = (self.cleaned_data.get("new_map_name") or "").strip()
+                for idx, mf in enumerate(mfs, start=1):
+                    if m_pfx:
+                        mname = m_pfx if len(mfs) == 1 else f"{m_pfx} ({idx})"
+                    else:
+                        mname = Path(mf.name).stem
+                    maps.append(import_map_from_file(mf, mname, owner))
             sim.mapping_tables.set(maps)
 
             return sim

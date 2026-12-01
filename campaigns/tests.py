@@ -8,14 +8,14 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils.datastructures import MultiValueDict
 
 from plasmids.models import Collection, MappingEntry, MappingTable, Plasmid
 
 from .forms import SimForm
-from .models import Simulation
+from .models import CampaignTemplate, Simulation
 from .services import (
     SimulationError,
     build_cli_cmd,
@@ -127,6 +127,43 @@ class SimFormTests(SimTestMixin, TestCase):
         self.assertNotIn(self.c2.id, cids)
         self.assertIn(self.m1.id, mids)
         self.assertNotIn(self.m2.id, mids)
+
+    def test_anon_qs_scope_public_only(self):
+        with override_settings(MEDIA_ROOT=self._mdir):
+            mpub = self.mk_map_obj("Map Pub", None, is_public=True)
+            tpub = CampaignTemplate.objects.create(
+                name="Tpl Pub", owner=None, is_public=True, file=self.mk_tpl("pub.xlsx")
+            )
+            CampaignTemplate.objects.create(
+                name="Tpl Priv", owner=self.u1, is_public=False, file=self.mk_tpl("priv.xlsx")
+            )
+            f = SimForm(user=None)
+            for fname in SimForm.UPLOAD_FIELDS:
+                self.assertNotIn(fname, f.fields)
+            cids = set(f.fields["collections"].queryset.values_list("id", flat=True))
+            mids = set(f.fields["mapping_tables"].queryset.values_list("id", flat=True))
+            tids = set(f.fields["public_template"].queryset.values_list("id", flat=True))
+            self.assertEqual(cids, {self.cpub.id})
+            self.assertEqual(mids, {mpub.id})
+            self.assertEqual(tids, {tpub.id})
+
+    def test_anon_cannot_upload_files(self):
+        with override_settings(MEDIA_ROOT=self._mdir):
+            mpub = self.mk_map_obj("Map Pub", None, is_public=True)
+            tpub = CampaignTemplate.objects.create(
+                name="Tpl Pub", owner=None, is_public=True, file=self.mk_tpl("pub.xlsx")
+            )
+            f = SimForm(
+                data={
+                    "public_template": tpub.pk,
+                    "collections": [self.cpub.pk],
+                    "mapping_tables": [mpub.pk],
+                },
+                files={"filled_template": self.mk_tpl("evil.xlsx")},
+                user=None,
+            )
+            self.assertFalse(f.is_valid())
+            self.assertIn("__all__", f.errors)
 
     def test_valid_existing(self):
         with override_settings(MEDIA_ROOT=self._mdir):
@@ -347,9 +384,109 @@ class SimViewTests(SimTestMixin, TestCase):
         self.u1 = _mk_user("diane", "diane@example.com")
         self.u2 = _mk_user("eve", "eve@example.com")
 
-    def test_anon_redirect(self):
-        for name in ("campaigns:simulation_list", "campaigns:simulation_create"):
-            self.assertEqual(self.client.get(reverse(name)).status_code, 302)
+    def test_anon_access_and_public_templates(self):
+        with override_settings(MEDIA_ROOT=self._mdir):
+            pub_tpl = CampaignTemplate.objects.create(
+                name="Public Template", owner=None, is_public=True, file=self.mk_tpl("pub.xlsx")
+            )
+            priv_tpl = CampaignTemplate.objects.create(
+                name="Private Template", owner=self.u1, is_public=False, file=self.mk_tpl("priv.xlsx")
+            )
+
+            for name in ("campaigns:simulation_list", "campaigns:simulation_create", "campaigns:template_list"):
+                self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+
+            r_tpl = self.client.get(reverse("campaigns:template_list"))
+            self.assertContains(r_tpl, "Public Template")
+            self.assertNotContains(r_tpl, "Private Template")
+
+            self.assertEqual(
+                self.client.get(reverse("campaigns:template_download", args=[pub_tpl.pk])).status_code,
+                200,
+            )
+            self.assertEqual(
+                self.client.get(reverse("campaigns:template_download", args=[priv_tpl.pk])).status_code,
+                404,
+            )
+
+    def test_anon_simulation_flow_and_session_isolation(self):
+        with override_settings(MEDIA_ROOT=self._mdir):
+            cpub = self.mk_col_obj("Public Col", None, is_public=True)
+            mpub = self.mk_map_obj("Public Map", None, is_public=True)
+            tpub = CampaignTemplate.objects.create(
+                name="Public Template", owner=None, is_public=True, file=self.mk_tpl("pub.xlsx")
+            )
+
+            # Anonymous form page must not render any file inputs
+            r_form = self.client.get(reverse("campaigns:simulation_create"))
+            self.assertEqual(r_form.status_code, 200)
+            self.assertNotContains(r_form, 'type="file"')
+
+            # Attempting to upload a file while anonymous is rejected
+            r_upload = self.client.post(
+                reverse("campaigns:simulation_create"),
+                data={
+                    "public_template": tpub.pk,
+                    "collections": [cpub.pk],
+                    "mapping_tables": [mpub.pk],
+                    "new_col_f": self.mk_zip_f(),
+                },
+            )
+            self.assertEqual(r_upload.status_code, 200)
+            self.assertEqual(Simulation.objects.count(), 0)
+
+            def fake_run(sim):
+                sim.status = Simulation.Status.SUCCESS
+                sim.result.save(
+                    f"simulation_{sim.pk}_results.zip",
+                    SimpleUploadedFile("r.zip", _mk_zip({"anon_out.gb": b"LOCUS out"}), content_type="application/zip"),
+                    save=False,
+                )
+                sim.save(update_fields=["status", "result"])
+                return sim
+
+            with mock.patch("campaigns.views.run_sim", side_effect=fake_run) as m:
+                r = self.client.post(
+                    reverse("campaigns:simulation_create"),
+                    data={
+                        "public_template": tpub.pk,
+                        "collections": [cpub.pk],
+                        "mapping_tables": [mpub.pk],
+                    },
+                )
+                self.assertEqual(r.status_code, 302)
+                m.assert_called_once()
+
+            sim = Simulation.objects.get(user__isnull=True)
+            self.assertEqual(sim.filled_template.name, tpub.file.name)
+            self.assertEqual(self.client.get(reverse("campaigns:simulation_detail", args=[sim.pk])).status_code, 200)
+            self.assertContains(self.client.get(reverse("campaigns:simulation_list")), str(sim.pk))
+            self.assertEqual(
+                self.client.get(reverse("campaigns:simulation_download_result", args=[sim.pk])).status_code,
+                200,
+            )
+            with mock.patch("campaigns.views.run_sim", side_effect=fake_run) as m_rerun:
+                r_re = self.client.post(reverse("campaigns:simulation_rerun", args=[sim.pk]))
+                self.assertEqual(r_re.status_code, 302)
+                m_rerun.assert_called_once()
+
+            # A different anonymous session cannot see or download this simulation
+            other_anon = Client()
+            self.assertEqual(
+                other_anon.get(reverse("campaigns:simulation_detail", args=[sim.pk])).status_code,
+                404,
+            )
+            self.assertEqual(
+                other_anon.get(reverse("campaigns:simulation_download_result", args=[sim.pk])).status_code,
+                404,
+            )
+
+            # An authenticated user also cannot access an anonymous simulation
+            self.client.force_login(self.u1)
+            self.assertEqual(
+                self.client.get(reverse("campaigns:simulation_detail", args=[sim.pk])).status_code,
+                404,
+            )
 
     def test_crud_and_isolation(self):
         with override_settings(MEDIA_ROOT=self._mdir):
