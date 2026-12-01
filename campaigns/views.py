@@ -1,3 +1,4 @@
+import io
 from pathlib import Path
 from django.core.paginator import Paginator
 from django.contrib import messages
@@ -5,10 +6,9 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
-
 from .forms import SimForm
 from .models import CampaignTemplate, Simulation
-from .services import SimulationError, list_res_files, run_sim
+from .services import SimulationError, list_res_files, run_sim, build_produced_plasmids_zip
 
 ANON_SIM_SESSION_KEY = "anon_sim_ids"
 
@@ -98,6 +98,18 @@ def sim_dl(req, pk):
         filename=Path(sim.result.name).name,
     )
 
+def sim_dl_plasmids(req, pk):
+    sim = get_object_or_404(_accessible_sims(req), pk=pk)
+    try:
+        data = build_produced_plasmids_zip(sim)
+    except SimulationError as exc:
+        raise Http404(str(exc))
+    return FileResponse(
+        io.BytesIO(data),
+        as_attachment=True,
+        filename=f"simulation_{sim.pk}_plasmids.zip",
+        content_type="application/zip",
+    )
 
 @require_POST
 def sim_rerun(req, pk):

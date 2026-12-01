@@ -413,6 +413,22 @@ def _zip_dir(d: Path) -> bytes:
             zf.write(f, arcname=f.relative_to(d).as_posix())
     return buf.getvalue()
 
+def build_produced_plasmids_zip(sim: Simulation) -> bytes:
+    """Construit un fichier zip contenant tous les plasmides produits par la simulation."""
+    if not sim.result:
+        raise SimulationError("Aucun résultat disponible.")
+    buf = io.BytesIO()
+    n = 0
+    with sim.result.open("rb") as fh, zipfile.ZipFile(fh, "r") as src:
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as dst:
+            for info in src.infolist():
+                if info.is_dir() or Path(info.filename).suffix.lower() != ".gb":
+                    continue
+                dst.writestr(Path(info.filename).name, src.read(info))
+                n += 1
+    if n == 0:
+        raise SimulationError("Aucun plasmide produit dans les résultats.")
+    return buf.getvalue()
 
 def list_res_files(sim: Simulation) -> list[str]:
     if not sim.result:

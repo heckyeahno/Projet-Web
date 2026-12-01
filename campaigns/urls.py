@@ -12,4 +12,5 @@ urlpatterns = [
     path("simulations/<int:pk>/rerun/", views.sim_rerun, name="simulation_rerun"),
     path("templates/", views.tpl_list, name="template_list"),
     path("templates/<int:pk>/download/", views.tpl_dl, name="template_download"),
+    path("simulations/<int:pk>/download-plasmids/", views.sim_dl_plasmids, name="simulation_download_plasmids"),
 ]

@@ -83,7 +83,12 @@
             <a href="{% url 'campaigns:simulation_download_result' sim.pk %}" class="btn">
                 Télécharger les résultats (.zip)
             </a>
+            <a href="{% url 'campaigns:simulation_download_plasmids' sim.pk %}" class="btn btn-secondary">
+                Télécharger les plasmides produits (.zip)
+            </a>
         </p>
+        <p><small>L'archive des plasmides produits peut être réimportée telle quelle
+        dans une campagne ultérieure (« Importer une archive de plasmides »).</small></p>
         {% if res_files %}
             <p><strong>Fichiers générés :</strong></p>
             <ul>
