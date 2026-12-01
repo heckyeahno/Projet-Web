@@ -89,6 +89,85 @@
         {% endif %}
     </fieldset>
 
+        <fieldset>
+        <legend>Simulation des gels (optionnel)</legend>
+        <div class="field">
+            {{ form.enzymes.label_tag }}
+            {{ form.enzymes }}
+            <small>Séparées par des virgules, ex. : NotI, BsaI</small>
+            {{ form.enzymes.errors }}
+        </div>
+        <div class="field">
+            {{ form.primers.label_tag }}
+            {{ form.primers }}
+            <small>Ex. : P29,P30 (plusieurs paires séparées par ;)</small>
+            {{ form.primers.errors }}
+        </div>
+        {% if user.is_authenticated %}
+            <div class="field">
+                {{ form.primers_f.label_tag }}
+                {{ form.primers_f }}
+                {{ form.primers_f.errors }}
+            </div>
+        {% endif %}
+    </fieldset>
+
+    <fieldset>
+        <legend>Concentrations et dilutions (optionnel)</legend>
+        {% if user.is_authenticated %}
+            <div class="field">
+                {{ form.conc_f.label_tag }}
+                {{ form.conc_f }}
+                {{ form.conc_f.errors }}
+            </div>
+        {% endif %}
+        <div class="field">
+            {{ form.plasmid_C_txt.label_tag }}
+            {{ form.plasmid_C_txt }}
+            {{ form.plasmid_C_txt.errors }}
+        </div>
+        <div class="field">
+            {{ form.default_concentration.label_tag }}
+            {{ form.default_concentration }}
+            {{ form.default_concentration.errors }}
+        </div>
+        <div class="field">
+            {{ form.expectd_C_out.label_tag }}
+            {{ form.expectd_C_out }}
+            {{ form.expectd_C_out.errors }}
+        </div>
+        <div class="field">
+            {{ form.out_V.label_tag }}
+            {{ form.out_V }}
+            {{ form.out_V.errors }}
+        </div>
+        <div class="field">
+            {{ form.enz_buf_V.label_tag }}
+            {{ form.enz_buf_V }}
+            {{ form.enz_buf_V.errors }}
+        </div>
+        <div class="field">
+            {{ form.min_punc_V.label_tag }}
+            {{ form.min_punc_V }}
+            {{ form.min_punc_V.errors }}
+        </div>
+        <div class="field">
+            {{ form.punc_V_10x.label_tag }}
+            {{ form.punc_V_10x }}
+            {{ form.punc_V_10x.errors }}
+        </div>
+        <div class="field">
+            {{ form.min_rem_V.label_tag }}
+            {{ form.min_rem_V }}
+            {{ form.min_rem_V.errors }}
+        </div>
+        <div class="field">
+            {{ form.extra_dil.label_tag }}
+            {{ form.extra_dil }}
+            {{ form.extra_dil.errors }}
+        </div>
+    </fieldset>
+
     <button type="submit" class="btn">Lancer la simulation</button>
 </form>
 {% endblock %}

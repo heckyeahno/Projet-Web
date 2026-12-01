@@ -12,7 +12,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         data = Path(settings.BASE_DIR) / "data"
-        for folder in ("pYTK", "pYS"):
+        for folder in ("pYTK", "pYS", "pMYTK", "pMISC"):
             col, _ = Collection.objects.get_or_create(
                 name=folder, owner=None, is_public=True
             )
