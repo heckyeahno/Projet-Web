@@ -46,6 +46,33 @@ et l'interface d'administration sur http://localhost:8000/admin
 
 ## Chargement des données
 
+Les commandes se lancent depuis la racine du projet, avec l'environnement
+virtuel activé.
+
+1. Créer les tables :
+
+```bash
+python manage.py migrate
+```
+
+2. Importer les collections publiques (pYTK, pYS), leurs annotations et un
+template de campagne public. Cette commande est idempotente : on peut la
+relancer sans créer de doublons.
+
+```bash
+python manage.py import_public_data
+```
+
+3. Générer les données de test de montée en charge : 1000 collections et
+300 templates publics. Les plasmides et le fichier du template sont
+réutilisés (aucune séquence n'est copiée). À lancer après l'import.
+
+```bash
+python manage.py generate_bulk_data
+# options : --collections 1000 --templates 300 --reset
+```
+
+`--reset` supprime les données de test précédentes avant de régénérer.
 
 ## Jeu de données
 
