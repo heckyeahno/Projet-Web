@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 
 from .models import Annotation, MappingEntry
@@ -25,9 +27,9 @@ def choix_sites():
         .exclude(label="")
         .values_list("label", flat=True)
         .distinct()
-        .order_by("label")
     )
-    return [(lab, lab) for lab in labels]
+    noms = {re.sub(r"\(\d+\)$", "", lab).strip() for lab in labels}
+    return [(n, n) for n in sorted(noms)]
 
 
 class PlasmidSearchForm(forms.Form):
