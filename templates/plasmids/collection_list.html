@@ -5,12 +5,14 @@
 {% block content %}
 <h1>Collections de plasmides</h1>
 
+<p>{{ page.paginator.count }} collection{{ page.paginator.count|pluralize }}</p>
+
 <table>
     <thead>
         <tr><th>Nom</th><th>Propriétaire</th><th>Visibilité</th></tr>
     </thead>
     <tbody>
-        {% for c in collections %}
+        {% for c in page %}
             <tr>
                 <td><a href="{% url 'plasmids:collection_detail' c.pk %}">{{ c.name }}</a></td>
                 <td>{{ c.owner|default:"—" }}</td>
@@ -21,4 +23,16 @@
         {% endfor %}
     </tbody>
 </table>
+
+{% if page.has_other_pages %}
+<nav>
+    {% if page.has_previous %}
+        <a href="{% querystring page=page.previous_page_number %}">← Précédent</a>
+    {% endif %}
+    <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+        <a href="{% querystring page=page.next_page_number %}">Suivant →</a>
+    {% endif %}
+</nav>
+{% endif %}
 {% endblock %}
