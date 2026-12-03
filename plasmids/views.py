@@ -95,10 +95,13 @@ def plasmid_detail(request, pk):
 
 
 def collection_list(request):
-    collections = _accessible_collections(request.user).order_by("name")
-    return render(
-        request, "plasmids/collection_list.html", {"collections": collections}
+    collections = (
+        _accessible_collections(request.user)
+        .select_related("owner")
+        .order_by("name")
     )
+    page = Paginator(collections, 25).get_page(request.GET.get("page"))
+    return render(request, "plasmids/collection_list.html", {"page": page})
 
 
 def collection_detail(request, pk):
