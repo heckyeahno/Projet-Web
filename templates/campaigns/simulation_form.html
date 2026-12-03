@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Simuler une campagne{% endblock %}
 
 {% block content %}
@@ -22,6 +23,12 @@
 
     <fieldset>
         <legend>Template de campagne (obligatoire)</legend>
+        <p>
+            <a href="{% static 'Campaign_template_vide.xlsx' %}" download>
+            Télécharger un template vide (.xlsx)
+            </a><br>
+            <small>Template de campagne vide à remplir </small>
+        </p>
         <div class="field">
             {{ form.public_template.label_tag }}
             {{ form.public_template }}
