@@ -37,6 +37,7 @@ class Simulation(models.Model):
         null=True,
         blank=True,
     )
+    name = models.CharField("nom", max_length=200, blank=True)
     filled_template = models.FileField(upload_to="simulations/")
     collections = models.ManyToManyField(Collection, related_name="simulations")
     mapping_tables = models.ManyToManyField(MappingTable, related_name="simulations")
@@ -77,6 +78,10 @@ class Simulation(models.Model):
     err_msg = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     result = models.FileField(upload_to="results/", blank=True)
+
+    @property
+    def label(self):
+        return self.name or f"Simulation #{self.pk}"
 
     class Meta:
         ordering = ["-created_at"]

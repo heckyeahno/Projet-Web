@@ -410,3 +410,14 @@ main > nav {
     .hero h1 { font-size: 2rem; }
     table { font-size: 0.88rem; }
 }
+
+.renommer {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.75rem;
+}
+
+.renommer input { max-width: 340px; }
+.renommer button { margin: 0; }

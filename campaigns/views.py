@@ -86,6 +86,14 @@ def sim_detail(req, pk):
             "res_files": list_res_files(sim),
         },
     )
+    
+@require_POST
+def sim_rename(req, pk):
+    sim = get_object_or_404(_accessible_sims(req), pk=pk)
+    sim.name = (req.POST.get("name") or "").strip()[:200]
+    sim.save(update_fields=["name"])
+    messages.success(req, "Nom de la simulation mis à jour.")
+    return redirect("campaigns:simulation_detail", pk=sim.pk)
 
 
 def sim_dl(req, pk):

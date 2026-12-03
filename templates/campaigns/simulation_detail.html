@@ -2,7 +2,17 @@
 {% block title %}Simulation #{{ sim.pk }}{% endblock %}
 
 {% block content %}
-<h1>Simulation #{{ sim.pk }}</h1>
+<h1>{{ sim.label }}</h1>
+
+<form method="post" action="{% url 'campaigns:simulation_rename' sim.pk %}" class="renommer">
+    {% csrf_token %}
+    <div>
+        <label for="nom-sim">Nom de la simulation</label>
+        <input type="text" id="nom-sim" name="name" value="{{ sim.name }}"
+               maxlength="200" placeholder="Campagne Venus niveau 1">
+    </div>
+    <button type="submit" class="btn-secondary">Renommer</button>
+</form>
 
 <p>
     <strong>Statut :</strong>

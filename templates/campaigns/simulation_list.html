@@ -22,6 +22,7 @@
     <thead>
         <tr>
             <th>#</th>
+            <th>Nom</th>
             <th>Date</th>
             <th>Statut</th>
             <th>Collections</th>
@@ -33,6 +34,7 @@
         {% for s in page %}
             <tr>
                 <td>{{ s.pk }}</td>
+                <td>{{ s.name|default:"—" }}</td>
                 <td>{{ s.created_at|date:"d/m/Y H:i" }}</td>
                 <td><span class="badge badge-{{ s.status }}">{{ s.get_status_display }}</span></td>
                 <td>{{ s.collections.count }}</td>
@@ -45,7 +47,7 @@
                 </td>
             </tr>
         {% empty %}
-            <tr><td colspan="6">Vous n'avez pas encore lancé de simulation.</td></tr>
+            <tr><td colspan="7">Vous n'avez pas encore lancé de simulation.</td></tr>
         {% endfor %}
     </tbody>
 </table>
