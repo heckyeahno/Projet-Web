@@ -3,10 +3,17 @@ from pathlib import Path
 from django.core.paginator import Paginator
 from django.contrib import messages
 from django.db.models import Q
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from .forms import SimForm
+from .gel import (
+    GelError,
+    count_result_plasmids,
+    list_result_gels,
+    read_result_gel_file,
+    render_undigested_gel,
+)
 from .models import CampaignTemplate, Simulation
 from .services import (
     SimulationError,
@@ -82,9 +89,18 @@ def sim_detail(req, pk):
         pk=pk,
     )
     analysis = analyze_result(sim)
+    result_gels = list_result_gels(sim)
+    undigested_gel_count = count_result_plasmids(sim)
+
     plasmid_page = None
     if analysis and analysis["plasmids"]:
-        plasmid_page = Paginator(analysis["plasmids"], 25).get_page(req.GET.get("p"))
+        per_plasmid_gels = result_gels["per_plasmid"]
+        rows = [
+            {**p, "gel_files": per_plasmid_gels.get(p["pid"], [])}
+            for p in analysis["plasmids"]
+        ]
+        plasmid_page = Paginator(rows, 25).get_page(req.GET.get("p"))
+
     return render(
         req,
         "campaigns/simulation_detail.html",
@@ -96,8 +112,42 @@ def sim_detail(req, pk):
             "res_files": list_res_files(sim),
             "analysis": analysis,
             "plasmid_page": plasmid_page,
+            "result_gels": result_gels,
+            "undigested_gel_count": undigested_gel_count,
         },
     )
+
+
+def sim_gel_undigested(req, pk):
+    sim = get_object_or_404(_accessible_sims(req), pk=pk)
+    fmt = "png" if req.GET.get("fmt") == "png" else "svg"
+    try:
+        raw, content_type = render_undigested_gel(sim, fmt=fmt)
+    except GelError as exc:
+        raise Http404(str(exc))
+
+    resp = HttpResponse(raw, content_type=content_type)
+    resp["X-Content-Type-Options"] = "nosniff"
+    if fmt == "svg":
+        resp["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
+    if req.GET.get("download") == "1":
+        resp["Content-Disposition"] = f'attachment; filename="simulation_{sim.pk}_gel_undigested.{fmt}"'
+    return resp
+
+
+def sim_gel_file(req, pk, filename):
+    sim = get_object_or_404(_accessible_sims(req), pk=pk)
+    found = read_result_gel_file(sim, filename)
+    if found is None:
+        raise Http404("Fichier de gel introuvable dans cette simulation.")
+    raw, content_type = found
+    resp = HttpResponse(raw, content_type=content_type)
+    resp["X-Content-Type-Options"] = "nosniff"
+    if content_type == "image/svg+xml":
+        resp["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
+    if req.GET.get("download") == "1":
+        resp["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return resp
     
 @require_POST
 def sim_rename(req, pk):

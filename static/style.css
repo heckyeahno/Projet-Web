@@ -154,6 +154,8 @@ fieldset {
     border-top: 1px solid var(--trait);
     padding: 1.25rem 0 0.5rem;
     margin: 0 0 1.75rem;
+    min-width: 0;
+    max-width: 100%;
 }
 
 legend {
@@ -421,3 +423,38 @@ main > nav {
 
 .renommer input { max-width: 340px; }
 .renommer button { margin: 0; }
+
+/* ---------- Gels ADN (InSillyClo) ---------- */
+
+.gel-block {
+    margin-bottom: 1.5rem;
+}
+
+.gel-block:last-child {
+    margin-bottom: 0;
+}
+
+.gel-static-viewport {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid var(--trait);
+    border-radius: 4px;
+    background: #ffffff;
+    padding: 0.75rem;
+}
+
+.gel-static-viewport img {
+    display: block;
+    max-width: none;
+    height: auto;
+}
+
+.gel-static-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    margin-top: 0.5rem;
+    font-size: 0.86rem;
+}

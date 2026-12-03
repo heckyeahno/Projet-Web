@@ -15,6 +15,12 @@ from django.utils.datastructures import MultiValueDict
 from plasmids.models import Collection, MappingEntry, MappingTable, Plasmid
 
 from .forms import SimForm
+from .gel import (
+    count_result_plasmids,
+    list_result_gels,
+    read_result_gel_file,
+    render_undigested_gel,
+)
 from .models import CampaignTemplate, Simulation
 from .services import (
     SimulationError,
@@ -583,3 +589,100 @@ class ResultAnalysisTests(SimTestMixin, TestCase):
             r2 = self.client.get(reverse("campaigns:simulation_detail", args=[sim.pk]) + "?p=2")
             self.assertEqual(r2.status_code, 200)
             self.assertEqual(r2.context["plasmid_page"].number, 2)
+
+
+class GelVisualizationTests(SimTestMixin, TestCase):
+    """Tests de la génération de gels ADN via InSillyClo et de leur affichage."""
+
+    FIXTURE = Path(__file__).parent / "tests_data" / "simulation_3_results.zip"
+
+    def mk_sim(self, result_bytes, *, user=None, enzymes="", name="gel_r.zip"):
+        sim = Simulation.objects.create(
+            name="Gel test",
+            user=user,
+            enzymes=enzymes,
+            filled_template=self.mk_tpl(),
+        )
+        sim.result.save(
+            name,
+            SimpleUploadedFile(name, result_bytes, content_type="application/zip"),
+            save=False,
+        )
+        sim.save(update_fields=["result"])
+        return sim
+
+    def test_undigested_gel_renders_all_plasmids_via_insillyclo(self):
+        with override_settings(MEDIA_ROOT=self._mdir):
+            sim = self.mk_sim(self.FIXTURE.read_bytes())
+            self.assertEqual(count_result_plasmids(sim), 75)
+
+            svg_bytes, ctype_svg = render_undigested_gel(sim, fmt="svg")
+            self.assertIn("image/svg+xml", ctype_svg)
+            self.assertIn(b"<svg", svg_bytes)
+
+            png_bytes, ctype_png = render_undigested_gel(sim, fmt="png")
+            self.assertEqual(ctype_png, "image/png")
+            self.assertTrue(png_bytes.startswith(b"\x89PNG"))
+
+    def test_pregenerated_gels_listing_and_safe_reading(self):
+        with override_settings(MEDIA_ROOT=self._mdir):
+            zbytes = _mk_zip({
+                "pIB001.gb": b"LOCUS       pIB001 8 bp DNA circular\nORIGIN\n1 acgtacgt\n//\n",
+                "digestion.svg": b"<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+                "digestion.png": b"\x89PNG\r\n\x1a\n",
+                "pcr.svg": b"<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+                "pIB001-digestion.svg": b"<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+                "secret.csv": b"a,b\n1,2\n",
+            })
+            sim = self.mk_sim(zbytes)
+            gels = list_result_gels(sim)
+            self.assertTrue(gels["has_any"])
+            self.assertEqual([g["filename"] for g in gels["global"]], ["digestion.svg", "pcr.svg"])
+            self.assertEqual(gels["global"][0]["png"], "digestion.png")
+            self.assertIn("pIB001", gels["per_plasmid"])
+
+            raw, ctype = read_result_gel_file(sim, "digestion.svg")
+            self.assertEqual(ctype, "image/svg+xml")
+            self.assertIn(b"<svg", raw)
+            self.assertIsNone(read_result_gel_file(sim, "secret.csv"))
+            self.assertIsNone(read_result_gel_file(sim, "../digestion.svg"))
+
+    def test_gel_views_and_access_isolation(self):
+        with override_settings(MEDIA_ROOT=self._mdir):
+            u1 = _mk_user("gel_u1", "gel1@example.com")
+            u2 = _mk_user("gel_u2", "gel2@example.com")
+            zbytes = _mk_zip({
+                "DB_produced_plasmid.csv": b"pID;Name;Type\npIB001;Test;TU1\n",
+                "pIB001.gb": b"LOCUS       pIB001 16 bp DNA circular\nORIGIN\n1 gcggccgcaaaaaaaa\n//\n",
+                "digestion.svg": b"<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+            })
+            sim = self.mk_sim(zbytes, user=u1, enzymes="NotI")
+
+            self.client.force_login(u1)
+            r_det = self.client.get(reverse("campaigns:simulation_detail", args=[sim.pk]))
+            self.assertEqual(r_det.status_code, 200)
+            self.assertContains(r_det, "Gel non digéré")
+            self.assertContains(r_det, "Digestion globale (InSillyClo)")
+
+            r_svg = self.client.get(reverse("campaigns:simulation_gel_undigested", args=[sim.pk]) + "?download=1")
+            self.assertEqual(r_svg.status_code, 200)
+            self.assertIn("image/svg+xml", r_svg["Content-Type"])
+            self.assertIn("attachment;", r_svg["Content-Disposition"])
+            self.assertIn(b"<svg", r_svg.content)
+
+            r_png = self.client.get(reverse("campaigns:simulation_gel_undigested", args=[sim.pk]) + "?fmt=png")
+            self.assertEqual(r_png.status_code, 200)
+            self.assertEqual(r_png["Content-Type"], "image/png")
+            self.assertTrue(r_png.content.startswith(b"\x89PNG"))
+
+            r_file = self.client.get(reverse("campaigns:simulation_gel_file", args=[sim.pk, "digestion.svg"]))
+            self.assertEqual(r_file.status_code, 200)
+            self.assertIn("image/svg+xml", r_file["Content-Type"])
+
+            # Isolation pour un autre utilisateur
+            self.client.force_login(u2)
+            self.assertEqual(self.client.get(reverse("campaigns:simulation_gel_undigested", args=[sim.pk])).status_code, 404)
+            self.assertEqual(
+                self.client.get(reverse("campaigns:simulation_gel_file", args=[sim.pk, "digestion.svg"])).status_code,
+                404,
+            )

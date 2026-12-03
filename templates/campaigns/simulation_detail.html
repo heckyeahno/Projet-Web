@@ -100,6 +100,50 @@
         <p><small>L'archive des plasmides produits peut être réimportée telle quelle
         dans une campagne ultérieure (« Importer une archive de plasmides »).</small></p>
 
+        {% if undigested_gel_count or result_gels.global %}
+        <fieldset id="gel-section" style="margin-top: 1rem;">
+            <legend>Gels d'électrophorèse ADN (InSillyClo)</legend>
+
+            {% if undigested_gel_count %}
+            <div class="gel-block">
+                <p><strong>Gel non digéré</strong> ({{ undigested_gel_count }} plasmide{{ undigested_gel_count|pluralize }} — longueur totale des séquences en bp)</p>
+                <div class="gel-static-viewport">
+                    <img src="{% url 'campaigns:simulation_gel_undigested' sim.pk %}"
+                         alt="Gel ADN non digéré (InSillyClo)">
+                </div>
+                <div class="gel-static-actions">
+                    <a href="{% url 'campaigns:simulation_gel_undigested' sim.pk %}" target="_blank" rel="noopener">
+                        Ouvrir en plein écran
+                    </a>
+                    · <a href="{% url 'campaigns:simulation_gel_undigested' sim.pk %}?download=1">Télécharger SVG</a>
+                    · <a href="{% url 'campaigns:simulation_gel_undigested' sim.pk %}?fmt=png&download=1">Télécharger PNG</a>
+                </div>
+            </div>
+            {% endif %}
+
+            {% for g in result_gels.global %}
+            <div class="gel-block">
+                <p><strong>{{ g.label }}</strong></p>
+                <div class="gel-static-viewport">
+                    <img src="{% url 'campaigns:simulation_gel_file' sim.pk g.filename %}"
+                         alt="{{ g.label }}" loading="lazy">
+                </div>
+                <div class="gel-static-actions">
+                    <a href="{% url 'campaigns:simulation_gel_file' sim.pk g.filename %}" target="_blank" rel="noopener">
+                        Ouvrir en plein écran
+                    </a>
+                    {% if g.svg %}
+                    · <a href="{% url 'campaigns:simulation_gel_file' sim.pk g.svg %}?download=1">Télécharger SVG</a>
+                    {% endif %}
+                    {% if g.png %}
+                    · <a href="{% url 'campaigns:simulation_gel_file' sim.pk g.png %}?download=1">Télécharger PNG</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </fieldset>
+        {% endif %}
+
         {% if analysis %}
         <fieldset style="margin-top: 1rem;">
             <legend>Analyse des résultats</legend>
@@ -160,7 +204,7 @@
             {% if plasmid_page %}
             <p><strong>Détail des plasmides produits</strong> ({{ analysis.count }} au total)</p>
             <table>
-                <thead><tr><th>pID</th><th>Nom</th><th>Type</th><th>Pièces</th><th>bp</th></tr></thead>
+                <thead><tr><th>pID</th><th>Nom</th><th>Type</th><th>Pièces</th><th>bp</th>{% if result_gels.per_plasmid %}<th>Gel</th>{% endif %}</tr></thead>
                 <tbody>
                     {% for p in plasmid_page %}
                     <tr>
@@ -169,6 +213,14 @@
                         <td>{{ p.type }}</td>
                         <td>{{ p.parts }}</td>
                         <td>{% if p.length %}{{ p.length }}{% else %}—{% endif %}</td>
+                        {% if result_gels.per_plasmid %}
+                        <td style="white-space: nowrap;">
+                            {% for gf in p.gel_files %}
+                                {% if not forloop.first %} · {% endif %}
+                                <a href="{% url 'campaigns:simulation_gel_file' sim.pk gf.filename %}" target="_blank" rel="noopener">{{ gf.label }}</a>
+                            {% empty %}—{% endfor %}
+                        </td>
+                        {% endif %}
                     </tr>
                     {% endfor %}
                 </tbody>
