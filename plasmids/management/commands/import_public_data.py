@@ -8,7 +8,7 @@ from campaigns.models import CampaignTemplate
 from campaigns.services import import_map_from_file
 
 class Command(BaseCommand):
-    help = "Importe les collections publiques pYTK et pYS avec leurs annotations."
+    help = "Importe les collections publiques, les tables de correspondance et le template public."
 
     def handle(self, *args, **options):
         data = Path(settings.BASE_DIR) / "data"
