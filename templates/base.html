@@ -8,42 +8,46 @@
 </head>
 <body>
     <header>
-        <a class="brand" href="{% url 'accueil' %}">PlasmidForge</a>
-        <nav>
-            <a href="{% url 'plasmids:plasmid_list' %}">Plasmides</a>
-            <a href="{% url 'plasmids:collection_list' %}">Collections</a>
-            <a href="{% url 'campaigns:simulation_list' %}">Mes simulations</a>
-            <a href="{% url 'campaigns:simulation_create' %}">Nouvelle simulation</a>
-            <a href="{% url 'campaigns:template_list' %}">Templates</a>
-            {% if user.is_authenticated %}
-                {% if user.is_staff %}
-                    <a href="{% url 'admin_user_list' %}">Administration</a>
+        <div class="conteneur barre">
+            <a class="brand" href="{% url 'accueil' %}">PlasmidForge</a>
+            <nav>
+                <a href="{% url 'plasmids:plasmid_list' %}">Plasmides</a>
+                <a href="{% url 'plasmids:collection_list' %}">Collections</a>
+                <a href="{% url 'campaigns:template_list' %}">Templates</a>
+                <a href="{% url 'campaigns:simulation_list' %}">Simulations</a>
+                <a href="{% url 'campaigns:simulation_create' %}">Nouvelle simulation</a>
+                {% if user.is_authenticated %}
+                    {% if user.is_staff %}
+                        <a href="{% url 'admin_user_list' %}">Administration</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-secondary">Se déconnecter</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login_user' %}">Se connecter</a>
+                    <a href="{% url 'Inscription' %}">S'inscrire</a>
                 {% endif %}
-                <form method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn-secondary">Se déconnecter</button>
-                </form>
-            {% else %}
-                <a href="{% url 'login_user' %}">Se connecter</a>
-                <a href="{% url 'Inscription' %}">S'inscrire</a>
-            {% endif %}
-        </nav>
+            </nav>
+        </div>
     </header>
 
-    {% if messages %}
-        <ul class="messages">
-            {% for msg in messages %}
-                <li class="{{ msg.tags }}">{{ msg }}</li>
-            {% endfor %}
-        </ul>
-    {% endif %}
+    <main class="conteneur">
+        {% if messages %}
+            <ul class="messages">
+                {% for msg in messages %}
+                    <li class="{{ msg.tags }}">{{ msg }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
 
-    <main>
         {% block content %}{% endblock %}
     </main>
 
     <footer>
-        <p>PlasmidForge — M2 BIBS-IA, Université Paris-Saclay</p>
+        <div class="conteneur">
+            <p>PlasmidForge — M2 BIBS-IA, Université Paris-Saclay</p>
+        </div>
     </footer>
 </body>
 </html>

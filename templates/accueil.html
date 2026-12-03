@@ -3,19 +3,46 @@
 {% block title %}Accueil{% endblock %}
 
 {% block content %}
-<h1>PlasmidForge</h1>
-<p>
-    Préparation et simulation de campagnes d'assemblage de plasmides
-    par MoClo et Golden Gate.
-</p>
+<section class="hero">
+    <h1>PlasmidForge</h1>
+    <p class="accroche">
+        Préparez et simulez vos campagnes d'assemblage MoClo et Golden Gate :
+        dilutions calculées, plasmides de sortie prédits, gels de contrôle
+        anticipés — avant de toucher une pipette.
+    </p>
+    <p>
+        <a class="btn" href="{% url 'campaigns:simulation_create' %}">Simuler une campagne</a>
+        <a class="btn btn-secondary" href="{% url 'plasmids:plasmid_list' %}">Parcourir les plasmides</a>
+    </p>
+</section>
+
+<ol class="etapes">
+    <li>
+        <h2>Choisir les plasmides d'entrée</h2>
+        <p>
+            Parmi les collections publiques pYTK et pYS, ou dans vos propres
+            collections déposées sous forme d'archive.
+        </p>
+    </li>
+    <li>
+        <h2>Remplir le template</h2>
+        <p>
+            Téléchargez un template de campagne, indiquez pour chaque ligne le
+            plasmide à produire et ses parties d'entrée.
+        </p>
+    </li>
+    <li>
+        <h2>Lancer la simulation</h2>
+        <p>
+            InSillyClo résout les types, calcule le mélange équimolaire et
+            produit les séquences assemblées.
+        </p>
+    </li>
+</ol>
 
 {% if user.is_authenticated %}
-    <p>
-        Connectée en tant que
-        {% if user.username %}{{ user.username }} ({{ user.email }}){% else %}{{ user.email }}{% endif %}.
+    <p style="margin-top:2.5rem; color:var(--sourdine); font-size:0.9rem;">
+        Connectée en tant que {{ user.email }}.
     </p>
 {% endif %}
-<p>
-    <a class="btn" href="{% url 'campaigns:simulation_create' %}">Simuler une campagne</a>
-</p>
 {% endblock %}
