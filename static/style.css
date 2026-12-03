@@ -92,20 +92,22 @@ header nav a:hover {
 
 header nav form { margin: 0; }
 
-header nav button {
+header nav button,
+header nav button.btn-secondary {
     margin: 0;
-    padding: 0.3rem 0.75rem;
+    padding: 0.33rem 0.8rem;
     font-size: 0.85rem;
-    background: transparent;
-    border: 1px solid #5d7084;
-    color: #e4ebf2;
+    background: #2c3f55;
+    border: 1px solid #44556a;
+    color: #ffffff;
 }
 
-header nav button:hover {
-    background: #22354a;
+header nav button:hover,
+header nav button.btn-secondary:hover {
+    background: #3a506b;
     border-color: #5d7084;
+    color: #ffffff;
 }
-
 /* ---------- Typographie ---------- */
 
 h1 {
