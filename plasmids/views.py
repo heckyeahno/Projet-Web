@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, render
 from campaigns.services import _export_cols, _zip_dir
 from .forms import SANS_TYPE, PlasmidSearchForm
 from .models import Collection, MappingEntry, Plasmid
-from .visualisation import build_sequence_view
+from .visualisation import build_sequence_view, type_affiche
 
 def _accessible_collections(user):
     if user.is_authenticated:
@@ -81,6 +81,8 @@ def plasmid_list(request):
 def plasmid_detail(request, pk):
     plasmid = get_object_or_404(_accessible_plasmids(request.user), pk=pk)
     annotations = list(plasmid.annotations.all())
+    for a in annotations:
+        a.feature_type = type_affiche(a)  
     seq_lines, legend = build_sequence_view(plasmid.sequence, annotations)
     return render(
         request,

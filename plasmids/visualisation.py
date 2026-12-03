@@ -1,7 +1,7 @@
 """Visualisation d'une séquence de plasmide avec ses annotations."""
 import hashlib
 from html import escape
-
+import re
 from django.utils.safestring import mark_safe
 
 LINE_WIDTH = 60
@@ -20,6 +20,26 @@ TYPE_COLORS = {
     "misc_recomb": "#fed7aa",
 }
 FALLBACK_COLORS = ["#a5f3fc", "#fef08a", "#ddd6fe", "#fecdd3", "#d9f99d", "#fdba74"]
+
+# Règles appliquées aux misc_feature, dans cet ordre
+REGLES_LABEL = [
+    (r"terminator", "terminator"),
+    (r"promoter|^TATA box$", "promoter"),
+    (r"ribosome binding site|^RBS$", "RBS"),
+    (r"^ColE1$", "rep_origin"),
+    (r"^(AmpR|CamR|KanR|sfGFP|mScarlet|NLS)$", "CDS"),
+    (r"^(TetO|LacO)$", "protein_bind"),
+    (r" (FP|RP)$", "primer_bind"),
+]
+
+
+def type_affiche(annotation):
+    if annotation.feature_type != "misc_feature":
+        return annotation.feature_type
+    for motif, nouveau_type in REGLES_LABEL:
+        if re.search(motif, annotation.label.strip(), re.IGNORECASE):
+            return nouveau_type
+    return "misc_feature"
 
 
 def color_for_type(feature_type):
