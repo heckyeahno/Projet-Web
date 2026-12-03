@@ -8,7 +8,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from .forms import SimForm
 from .models import CampaignTemplate, Simulation
-from .services import SimulationError, list_res_files, run_sim, build_produced_plasmids_zip
+from .services import (
+    SimulationError,
+    analyze_result,
+    build_produced_plasmids_zip,
+    list_res_files,
+    run_sim,
+)
 
 ANON_SIM_SESSION_KEY = "anon_sim_ids"
 
@@ -75,6 +81,10 @@ def sim_detail(req, pk):
         _accessible_sims(req).prefetch_related("collections", "mapping_tables"),
         pk=pk,
     )
+    analysis = analyze_result(sim)
+    plasmid_page = None
+    if analysis and analysis["plasmids"]:
+        plasmid_page = Paginator(analysis["plasmids"], 25).get_page(req.GET.get("p"))
     return render(
         req,
         "campaigns/simulation_detail.html",
@@ -84,6 +94,8 @@ def sim_detail(req, pk):
             "pairs": sim.get_primers(),
             "dil": sim.get_dil_kwargs(),
             "res_files": list_res_files(sim),
+            "analysis": analysis,
+            "plasmid_page": plasmid_page,
         },
     )
     

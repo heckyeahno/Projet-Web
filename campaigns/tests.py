@@ -18,6 +18,7 @@ from .forms import SimForm
 from .models import CampaignTemplate, Simulation
 from .services import (
     SimulationError,
+    analyze_result,
     build_cli_cmd,
     build_conc_f,
     import_col_from_arch,
@@ -534,3 +535,51 @@ class SimViewTests(SimTestMixin, TestCase):
                 self.client.get(reverse("campaigns:simulation_download_result", args=[sim.pk])).status_code,
                 404,
             )
+
+
+class ResultAnalysisTests(SimTestMixin, TestCase):
+    """Analyse du zip de resultats : parsing, robustesse, affichage."""
+
+    FIXTURE = Path(__file__).parent / "tests_data" / "simulation_3_results.zip"
+
+    def mk_sim_with_result(self, result_bytes, name="r.zip", user=None):
+        sim = Simulation.objects.create(
+            name="Analyse test",
+            user=user,
+            filled_template=self.mk_tpl(),
+        )
+        sim.result.save(name, SimpleUploadedFile(name, result_bytes, content_type="application/zip"), save=False)
+        sim.save(update_fields=["result"])
+        return sim
+
+    def test_parse_real_result_zip(self):
+        sim = self.mk_sim_with_result(self.FIXTURE.read_bytes())
+        a = analyze_result(sim)
+        self.assertIsNotNone(a)
+        self.assertEqual(a["count"], 75)
+        self.assertEqual(dict(a["types"])["TU1"], 24)
+        self.assertEqual(a["parts_total"], 37)
+        self.assertEqual(a["parts_top"][0], ("pYTK095", 75))
+        self.assertEqual(len(a["plasmids"]), 75)
+        self.assertEqual(a["plasmids"][0]["length"], 4392)
+
+    def test_broken_or_empty_zip_returns_none(self):
+        self.assertIsNone(analyze_result(self.mk_sim_with_result(b"pas un zip")))
+        self.assertIsNone(analyze_result(self.mk_sim_with_result(_mk_zip({"readme.txt": b"nothing"}))))
+
+    def test_detail_page_shows_analysis_and_is_paginated(self):
+        with override_settings(MEDIA_ROOT=self._mdir):
+            u = _mk_user("analyste", "analyste@example.com")
+            self.client.force_login(u)
+            sim = self.mk_sim_with_result(self.FIXTURE.read_bytes(), user=u)
+            r = self.client.get(reverse("campaigns:simulation_detail", args=[sim.pk]))
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, "Analyse des résultats")
+            self.assertContains(r, "Répartition par type")
+            self.assertContains(r, "pYTK095")
+            self.assertContains(r, "pIB001")
+            self.assertEqual(len(r.context["plasmid_page"].object_list), 25)
+            self.assertTrue(r.context["plasmid_page"].has_next())
+            r2 = self.client.get(reverse("campaigns:simulation_detail", args=[sim.pk]) + "?p=2")
+            self.assertEqual(r2.status_code, 200)
+            self.assertEqual(r2.context["plasmid_page"].number, 2)

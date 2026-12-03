@@ -444,6 +444,152 @@ def list_res_files(sim: Simulation) -> list[str]:
         return []
 
 
+# --- Analyse des resultats ------------------------------------------------
+# Je lis le zip de resultats pour montrer ce qui s'est passe, sans telecharger.
+# Si un fichier manque ou est bizarre, je saute cette partie la.
+# En cas de souci je renvoie None : la page doit rester affichable.
+
+def _read_text(zf: zipfile.ZipFile, name: str) -> str | None:
+    """Lit un fichier texte du zip par son nom de base, avec BOM et fallback."""
+    for info in zf.infolist():
+        if info.is_dir() or Path(info.filename).name.lower() != name.lower():
+            continue
+        try:
+            raw = zf.read(info)
+        except (OSError, KeyError, RuntimeError):
+            return None
+        return raw.decode("utf-8-sig", errors="replace")
+    return None
+
+
+def _parse_db_csv(txt: str | None) -> list[dict]:
+    """DB_produced_plasmid.csv : pID;Name;Type (separateur ';' )."""
+    if not txt:
+        return []
+    out = []
+    try:
+        reader = csv.DictReader(io.StringIO(txt), delimiter=";")
+        if not reader.fieldnames:
+            return []
+        fields = {f.strip().lower(): f for f in reader.fieldnames}
+        def col(key):
+            return fields.get(key)
+        pid_c, name_c, type_c = col("pid"), col("name"), col("type")
+        for row in reader:
+            if not pid_c:
+                break
+            pid = (row.get(pid_c) or "").strip()
+            if not pid:
+                continue
+            out.append({
+                "pid": pid,
+                "name": (row.get(name_c) or "").strip() if name_c else "",
+                "type": (row.get(type_c) or "").strip() if type_c else "",
+            })
+    except (csv.Error, ValueError, TypeError):
+        return []
+    return out
+
+
+def _parse_combinations(txt: str | None) -> dict[str, list[str]]:
+    """auto-gg-combination-to-make.csv : '<pID> <name>,piece1,piece2,...'."""
+    result: dict[str, list[str]] = {}
+    if not txt:
+        return result
+    try:
+        for line in io.StringIO(txt):
+            line = line.strip()
+            if not line:
+                continue
+            cells = [c.strip() for c in line.split(",")]
+            head = cells[0].split(None, 1)
+            pid = head[0] if head else ""
+            if not pid:
+                continue
+            result[pid] = [c for c in cells[1:] if c]
+    except (ValueError, TypeError):
+        pass
+    return result
+
+
+def _parse_gb_lengths(zf: zipfile.ZipFile) -> dict[str, int]:
+    """Lit la taille en bp depuis la ligne LOCUS des fichiers .gb."""
+    lengths: dict[str, int] = {}
+    rgx = re.compile(r"^LOCUS\s+\S+\s+(\d+)\s+bp", re.IGNORECASE)
+    for info in zf.infolist():
+        if info.is_dir() or Path(info.filename).suffix.lower() != ".gb":
+            continue
+        try:
+            txt = zf.read(info).decode("utf-8", errors="replace")
+        except (OSError, KeyError, RuntimeError):
+            continue
+        for line in txt.splitlines()[:10]:
+            m = rgx.match(line)
+            if m:
+                lengths[Path(info.filename).name] = int(m.group(1))
+                break
+    return lengths
+
+
+def analyze_result(sim: Simulation) -> dict | None:
+    """Resume lisible du zip de resultats, ou None si rien a afficher."""
+    if not sim.result:
+        return None
+    try:
+        with sim.result.open("rb") as fh:
+            if not zipfile.is_zipfile(fh):
+                return None
+            fh.seek(0)
+            with zipfile.ZipFile(fh, "r") as zf:
+                db = _parse_db_csv(_read_text(zf, "DB_produced_plasmid.csv"))
+                combos = _parse_combinations(
+                    _read_text(zf, "auto-gg-combination-to-make.csv")
+                )
+                lengths = _parse_gb_lengths(zf)
+    except (OSError, zipfile.BadZipFile, ValueError):
+        return None
+
+    if not db and not combos:
+        return None
+
+    if not db:
+        db = [{"pid": pid, "name": "", "type": ""} for pid in combos]
+
+    types: dict[str, int] = {}
+    parts: dict[str, int] = {}
+    per_plasmid: dict[int, int] = {}
+    rows = []
+    for p in db:
+        pid = p["pid"]
+        t = p["type"] or "?"
+        types[t] = types.get(t, 0) + 1
+        pieces = combos.get(pid, [])
+        per_plasmid[len(pieces)] = per_plasmid.get(len(pieces), 0) + 1
+        for piece in set(pieces):
+            parts[piece] = parts.get(piece, 0) + 1
+        gb_name = next((n for n in lengths if Path(n).stem == pid), None)
+        rows.append({**p, "parts": len(pieces), "length": lengths.get(gb_name) if gb_name else None})
+
+    all_lengths = [v for v in lengths.values() if v > 0]
+    length_stats = None
+    if all_lengths:
+        length_stats = {
+            "min": min(all_lengths),
+            "max": max(all_lengths),
+            "avg": round(sum(all_lengths) / len(all_lengths)),
+        }
+
+    return {
+        "count": len(db),
+        "types": sorted(types.items(), key=lambda kv: (-kv[1], kv[0])),
+        "parts_total": len(parts),
+        "parts_top": sorted(parts.items(), key=lambda kv: (-kv[1], kv[0]))[:5],
+        "parts_per_plasmid": sorted(per_plasmid.items()),
+        "lengths": length_stats,
+        "plasmids": rows,
+    }
+
+
 def run_sim(sim: Simulation) -> Simulation:
     if not sim.filled_template:
         raise SimulationError("Le template de campagne rempli est manquant.")

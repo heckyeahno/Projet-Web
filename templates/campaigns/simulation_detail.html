@@ -99,6 +99,95 @@
         </p>
         <p><small>L'archive des plasmides produits peut être réimportée telle quelle
         dans une campagne ultérieure (« Importer une archive de plasmides »).</small></p>
+
+        {% if analysis %}
+        <fieldset style="margin-top: 1rem;">
+            <legend>Analyse des résultats</legend>
+            <p><small>Généré à partir des fichiers de l'archive, sans téléchargement.</small></p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 1rem;">
+                <div style="background: var(--color-background-secondary, #f5f5f4); border-radius: 8px; padding: 12px;">
+                    <div style="font-size: 12px; opacity: .75;">Plasmides produits</div>
+                    <div style="font-size: 24px;">{{ analysis.count }}</div>
+                </div>
+                <div style="background: var(--color-background-secondary, #f5f5f4); border-radius: 8px; padding: 12px;">
+                    <div style="font-size: 12px; opacity: .75;">Pièces distinctes</div>
+                    <div style="font-size: 24px;">{{ analysis.parts_total }}</div>
+                </div>
+                <div style="background: var(--color-background-secondary, #f5f5f4); border-radius: 8px; padding: 12px;">
+                    <div style="font-size: 12px; opacity: .75;">Pièces / plasmide</div>
+                    <div style="font-size: 24px;">
+                        {% if analysis.parts_per_plasmid %}
+                            {% for n, c in analysis.parts_per_plasmid %}{% if forloop.first %}{{ n }}{% endif %}{% endfor %}
+                        {% else %}—{% endif %}
+                    </div>
+                </div>
+                <div style="background: var(--color-background-secondary, #f5f5f4); border-radius: 8px; padding: 12px;">
+                    <div style="font-size: 12px; opacity: .75;">Longueur moyenne</div>
+                    <div style="font-size: 24px;">
+                        {% if analysis.lengths %}{{ analysis.lengths.avg }} bp{% else %}—{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if analysis.types %}
+            <p><strong>Répartition par type</strong></p>
+            <div style="margin-bottom: 1rem;">
+                {% for type_name, count in analysis.types %}
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                    <span style="min-width: 44px; font-size: 12px;"><code>{{ type_name }}</code></span>
+                    <span style="flex: 1; background: #e7e5e4; height: 10px; border-radius: 5px; overflow: hidden; display: block;">
+                        <span style="display: block; height: 100%; background: #7f77dd; width: {% widthratio count analysis.count 100 %}%;"></span>
+                    </span>
+                    <span style="min-width: 24px; text-align: right; font-size: 12px;">{{ count }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if analysis.parts_top %}
+            <p><strong>Pièces les plus utilisées</strong></p>
+            <table style="margin-bottom: 1rem;">
+                <thead><tr><th>Pièce</th><th>Plasmides</th></tr></thead>
+                <tbody>
+                    {% for part, count in analysis.parts_top %}
+                    <tr><td><code>{{ part }}</code></td><td>{{ count }} / {{ analysis.count }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {% if plasmid_page %}
+            <p><strong>Détail des plasmides produits</strong> ({{ analysis.count }} au total)</p>
+            <table>
+                <thead><tr><th>pID</th><th>Nom</th><th>Type</th><th>Pièces</th><th>bp</th></tr></thead>
+                <tbody>
+                    {% for p in plasmid_page %}
+                    <tr>
+                        <td><code>{{ p.pid }}</code></td>
+                        <td>{{ p.name }}</td>
+                        <td>{{ p.type }}</td>
+                        <td>{{ p.parts }}</td>
+                        <td>{% if p.length %}{{ p.length }}{% else %}—{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if plasmid_page.has_other_pages %}
+            <p style="font-size: 12px;">
+                Page {{ plasmid_page.number }} / {{ plasmid_page.paginator.num_pages }}
+                {% if plasmid_page.has_previous %}
+                    — <a href="?p={{ plasmid_page.previous_page_number }}">précédente</a>
+                {% endif %}
+                {% if plasmid_page.has_next %}
+                    — <a href="?p={{ plasmid_page.next_page_number }}">suivante</a>
+                {% endif %}
+            </p>
+            {% endif %}
+            {% endif %}
+        </fieldset>
+        {% endif %}
+
         {% if res_files %}
             <p><strong>Fichiers générés :</strong></p>
             <ul>
