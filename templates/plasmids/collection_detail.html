@@ -10,6 +10,11 @@
 </p>
 
 <p><a href="{% url 'plasmids:collection_list' %}">← Toutes les collections</a></p>
+<p>
+    <a href="{% url 'plasmids:collection_download' collection.pk %}" class="btn">
+        Télécharger la collection (.zip)
+    </a>
+</p>
 
 <table>
     <thead>

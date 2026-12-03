@@ -9,4 +9,5 @@ urlpatterns = [
     path("<int:pk>/", views.plasmid_detail, name="plasmid_detail"),
     path("collections/", views.collection_list, name="collection_list"),
     path("collections/<int:pk>/", views.collection_detail, name="collection_detail"),
+    path("collections/<int:pk>/download/", views.collection_download, name="collection_download"),
 ]

@@ -1,6 +1,13 @@
+import re
+import tempfile
+from pathlib import Path
+
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
+
+from campaigns.services import _export_cols, _zip_dir
 from .forms import SANS_TYPE, PlasmidSearchForm
 from .models import Collection, MappingEntry, Plasmid
 from .visualisation import build_sequence_view
@@ -104,3 +111,20 @@ def collection_detail(request, pk):
         "plasmids/collection_detail.html",
         {"collection": collection, "page": page},
     )
+
+def collection_download(request, pk):
+    collection = get_object_or_404(_accessible_collections(request.user), pk=pk)
+    if not collection.plasmids.exists():
+        raise Http404("Cette collection ne contient aucun plasmide.")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        dossier = Path(tmp) / "collection"
+        _export_cols([collection], dossier)
+        archive = _zip_dir(dossier)
+
+    nom = re.sub(r"[^A-Za-z0-9_.-]+", "_", collection.name)
+    if not nom:
+        nom = f"collection_{collection.pk}"
+    reponse = HttpResponse(archive, content_type="application/zip")
+    reponse["Content-Disposition"] = f'attachment; filename="{nom}.zip"'
+    return reponse
