@@ -21,6 +21,19 @@
         <div class="errorlist">{{ form.non_field_errors }}</div>
     {% endif %}
 
+        <fieldset>
+        <legend>Identification (optionnel)</legend>
+        <div class="field">
+            {{ form.name.label_tag }}
+            {{ form.name }}
+            <small>
+                Facultatif. Sert à vous y retrouver dans la liste de vos simulations.
+                Vous pourrez le définir ou le changer plus tard.
+            </small>
+            {{ form.name.errors }}
+        </div>
+    </fieldset>
+
     <fieldset>
         <legend>Template de campagne (obligatoire)</legend>
         <p>

@@ -176,6 +176,7 @@ class SimForm(forms.ModelForm):
     class Meta:
         model = Simulation
         fields = [
+            "name",
             "filled_template",
             "collections",
             "mapping_tables",
@@ -192,6 +193,7 @@ class SimForm(forms.ModelForm):
             "min_rem_V",
         ]
         labels = {
+            "name": "Nom de la simulation",
             "filled_template": "Template de campagne rempli (.xlsx)",
             "enzymes": "Enzymes de restriction (gels)",
             "primers": "Paires d'amorces PCR (gels)",
@@ -239,6 +241,7 @@ class SimForm(forms.ModelForm):
         )
         self.fields["collections"].queryset = Collection.objects.filter(q).distinct()
         self.fields["mapping_tables"].queryset = MappingTable.objects.filter(q).distinct()
+        self.fields["name"].widget.attrs["placeholder"] = "Campagne ..."
 
     def clean_filled_template(self):
         f = self.cleaned_data.get("filled_template")
