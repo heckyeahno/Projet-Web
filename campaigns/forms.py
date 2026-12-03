@@ -207,7 +207,6 @@ class SimForm(forms.ModelForm):
         }
 
     UPLOAD_FIELDS = (
-        "filled_template",
         "new_col_f",
         "new_col_name",
         "new_map_fs",
@@ -229,7 +228,8 @@ class SimForm(forms.ModelForm):
             q = Q(is_public=True)
             for fname in self.UPLOAD_FIELDS:
                 self.fields.pop(fname, None)
-            self.fields["public_template"].required = True
+            self.fields["filled_template"].required = False
+            self.fields["public_template"].required = False
             self.fields["public_template"].label = "Template de campagne public"
             self.fields["collections"].required = True
             self.fields["mapping_tables"].required = True
@@ -323,10 +323,12 @@ class SimForm(forms.ModelForm):
     def clean(self):
         cd = super().clean()
 
-        if not self.is_authenticated and self.files:
-            raise ValidationError(
-                "Les utilisatrices anonymes ne peuvent pas téléverser de fichiers."
-            )
+        if not self.is_authenticated:
+            interdits = set(self.files) - {"filled_template"}
+            if interdits:
+                raise ValidationError(
+                    "Sans compte, seul le template rempli peut être téléversé."
+                )
 
         if self.is_authenticated:
             if not cd.get("filled_template") and not cd.get("public_template"):
@@ -336,10 +338,10 @@ class SimForm(forms.ModelForm):
                 )
         else:
             pub_tpl = cd.get("public_template")
-            if not pub_tpl or not pub_tpl.file:
+            if not cd.get("filled_template") and not (pub_tpl and pub_tpl.file):
                 self.add_error(
                     "public_template",
-                    "Sélectionnez un template de campagne public.",
+                    "Sélectionnez un template public ou téléversez votre template rempli.",
                 )
 
         cols = cd.get("collections")

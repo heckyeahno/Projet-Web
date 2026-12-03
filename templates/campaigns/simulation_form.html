@@ -6,15 +6,16 @@
 
 {% if not user.is_authenticated %}
     <p>
-        Mode invité : vous pouvez lancer une simulation uniquement à partir des données publiques.
+        Mode invité : vous pouvez utiliser les collections publiques et déposer votre
+        template de campagne rempli.
+        <a href="{% url 'campaigns:template_list' %}">Téléchargez un template public</a>,
+        remplissez-le, puis déposez-le ci-dessous.
         <a href="{% url 'login_user' %}">Connectez-vous</a> ou
-        <a href="{% url 'Inscription' %}">créez un compte</a> pour téléverser vos propres fichiers.
-    </p>
+        <a href="{% url 'Inscription' %}">créez un compte</a> pour importer vos propres
+        collections et correspondances.
 {% endif %}
 
-<form method="post"{% if user.is_authenticated %} enctype="multipart/form-data"{% endif %}>
-    {% csrf_token %}
-
+<form method="post" enctype="multipart/form-data">    {% csrf_token %}
     {% if form.non_field_errors %}
         <div class="errorlist">{{ form.non_field_errors }}</div>
     {% endif %}
@@ -26,13 +27,11 @@
             {{ form.public_template }}
             {{ form.public_template.errors }}
         </div>
-        {% if user.is_authenticated %}
-            <div class="field">
-                {{ form.filled_template.label_tag }}
-                {{ form.filled_template }}
-                {{ form.filled_template.errors }}
-            </div>
-        {% endif %}
+        <div class="field">
+            {{ form.filled_template.label_tag }}
+            {{ form.filled_template }}
+            {{ form.filled_template.errors }}
+        </div>
     </fieldset>
 
     <fieldset>
