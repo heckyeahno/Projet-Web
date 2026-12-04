@@ -1,22 +1,43 @@
 
 # Projet-Web
-Membres de Groupe :
-Abderrahim Toumi
-Clément Marzook-Aprohim
-Arthur Borges
-Stephane Ding 
-Ziyan Li
+# PlasmidForge
 
-Depot :
-https://github.com/toumiab02-wq/Projet-Web
+Application web de préparation et de simulation de campagnes d'assemblage de
+plasmides par MoClo et Golden Gate. Elle sert d'interface à l'outil en ligne
+de commande InSillyClo : on y dépose un template de campagne rempli, on
+choisit les plasmides d'entrée, et l'application calcule les plasmides
+produits, les volumes de dilution et les gels de contrôle attendus.
 
-## Installation
+Projet de l'UE Projet Web, M2 BIBS-IA, Université Paris-Saclay.
+
+## Membres du groupe
+
+- Abderrahim Toumi
+- Clément Marzook-Aprohim
+- Arthur Borges
+- Stéphane Ding
+- Ziyan Li
+
+Dépôt : https://github.com/toumiab02-wq/Projet-Web
+
+## Prérequis
+
+- Python 3.12 ou plus récent
+- Git
+- Un système Debian ou Ubuntu, directement ou via WSL sous Windows
+
+InSillyClo utilise la bibliothèque `pycairo`, qui se compile à l'installation
+et réclame les paquets de développement de Cairo. Il faut les installer
+**avant** tout le reste, sans quoi `pip install` échoue :
 
 ```bash
 sudo apt install -y build-essential pkg-config libcairo2-dev python3-dev
 ```
 
-Puis :
+Aucun serveur de base de données n'est nécessaire : l'application utilise
+SQLite, fourni avec Python.
+
+## Installation
 
 ```bash
 git clone https://github.com/toumiab02-wq/Projet-Web.git
@@ -26,7 +47,11 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Lancement
+Si  l'invite affiche `(base)`, un environnement conda est actif et entre en
+conflit avec le `.venv`. Lancez `conda deactivate` avant d'activer celui du
+projet.
+
+## Mise en route
 
 ```bash
 python manage.py migrate
@@ -34,91 +59,72 @@ python manage.py createsuperuser
 python manage.py import_public_data
 python manage.py runserver
 ```
-ou bien
-```bash
-python3 manage.py migrate
-python3 manage.py createsuperuser
-python3 manage.py import_public_data
-python3 manage.py runserver
-```
-L'application est alors accessible sur http://localhost:8000
-et l'interface d'administration sur http://localhost:8000/admin
 
-## Chargement des données
+- `migrate` crée les tables de la base.
+- `createsuperuser` crée un compte administrateur (identifiant : une adresse
+  email).
+- `import_public_data` charge les collections publiques de plasmides, leurs
+  annotations, le template de campagne public et les tables de correspondance.
+  La commande est idempotente : on peut la relancer sans créer de doublons.
 
-Les commandes se lancent depuis la racine du projet, avec l'environnement
-virtuel activé.
+Le site est alors accessible sur http://localhost:8000 et l'administration
+Django sur http://localhost:8000/admin.
 
-1. Créer les tables :
+## Utilisation
 
-```bash
-python manage.py migrate
-```
+1. **Récupérer un template.** Menu *Templates*, puis télécharger
+   `Campaign_display_L1`. C'est un fichier xlsx décrivant la campagne : une
+   ligne par plasmide à produire, et les parties d'entrée à assembler.
+2. **Le remplir** dans un tableur, hors de l'application.
+3. **Lancer la simulation.** Menu *Nouvelle simulation*. Trois champs sont
+   obligatoires : le template rempli, une ou plusieurs collections de
+   plasmides, une ou plusieurs tables de correspondance. Les paramètres
+   optionnels — enzymes de restriction, amorces PCR, concentrations et
+   dilutions — sont transmis tels quels à InSillyClo. Renseigner au moins une
+   enzyme, par exemple `BsaI`, pour obtenir les gels digérés.
+4. **Lire les résultats.** La page de détail affiche le statut, les paramètres
+   utilisés, les gels simulés, et propose deux téléchargements : l'archive
+   complète des résultats, et les seuls plasmides produits au format GenBank.
 
-2. Importer les collections publiques (pYTK, pYS), leurs annotations et un
-template de campagne public. Cette commande est idempotente : on peut la
-relancer sans créer de doublons.
-
-```bash
-python manage.py import_public_data
-```
-
-3. Générer les données de test de montée en charge : 1000 collections et
-300 templates publics. Les plasmides et le fichier du template sont
-réutilisés (aucune séquence n'est copiée). À lancer après l'import.
+## Montée en charge
 
 ```bash
 python manage.py generate_bulk_data
-# options : --collections 1000 --templates 300 --reset
 ```
 
-`--reset` supprime les données de test précédentes avant de régénérer.
+Options : `--collections`, `--templates`, `--reset`. Pour revenir à l'état
+initial :
+
+```bash
+python manage.py generate_bulk_data --reset --collections 0 --templates 0
+```
+
+## Tests
+
+```bash
+python manage.py test
+```
 
 ## Jeu de données
 
-Le dossier `data/` contient les données deja fournies :
+Le dossier `data/` contient les données fournies avec le sujet :
 
 - `pYTK/`, `pYS/`, `pMYTK/`, `pMISC/` : séquences de plasmides au format GenBank
-- `Simple_assembly/`, `Typed_assembly/` : exemples de campagnes 
+- `Simple_assembly/`, `Typed_assembly/` : exemples de campagnes et tables de
+  correspondance
 
 ## Structure du projet
 
 - `accounts/` : utilisatrices et authentification
-- `plasmids/` : plasmides, collections et tables de correspondance
-- `campaigns/` : templates de campagne et simulations
+- `plasmids/` : plasmides, annotations, collections et tables de correspondance
+- `campaigns/` : templates de campagne, simulations et gels
 - `plasmidforge/` : configuration du projet
 
-## OPTIONS/ISSUES
-- Création de templates de campagnes 
-Créer un template de campagne dans l’application via formulaires, pouvoir le modifier et le télécharger. En cours, création du formulaire et des views.
-Téléverser un xlsx modifié et mettre à jour la modélisation en base à partir de lui. (Pas de décision, a voir avec limite de temps)
+## Documents
 
-### Avantage à être une utilisatrice connectée, et possibilité de ne pas l'être
+- `rapport-projet-web.docx` : documentation technique et retour d'expérience
 
-Pouvoir se servir de l’application sans être connectée. 
-Pour l'instant, les invitées peuvent réaliser des simulations et consulter les informations publiques. Ils ne peuvent pas déposer de fichiers.
+## Fonctionnalités
 
-### Gestion des utilisatrices
-
-Interface administratrice : liste des utilisatrices, promotion au rang d’administratrice, date et heure de dernière connexion. 
-
-Rôle de lectrice : consulter la base via un formulaire de requêtes. Non commencé mais prévu par l'ajout d'un nouveau model. 
-
-### Avoir des collections de plasmids
-
-Téléverser une archive pour constituer une collection privée réutilisable. Fait
-
-Choisir une ou plusieurs collections (siennes ou publiques) au lancement d’une simulation. Fait
-
-Conserver les correspondances identifiant / nom / type. Fait
-
-Duplication de plasmide. En cours, pas de warning car condition non ajoutée.
-
-Problème de correspondace. En cours, pas de vérification si un gène correspond à plusieurs ID.
-
-Le reste des options a été discuté mais avec la limite de temps, nous nous fixons d'abord ces options comme objectif avant d'en rajouter d'autres.
-
-
-
-
-
+La liste des fonctionnalités, réalisées comme abandonnées, est tenue dans les
+[issues du dépôt](https://github.com/toumiab02-wq/Projet-Web/issues?q=is%3Aissue).
